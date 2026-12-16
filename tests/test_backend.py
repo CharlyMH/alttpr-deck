@@ -160,6 +160,9 @@ def test_patched_autot_js_uses_window_hostname():
         assert "/ws/sni" in js
         assert "window.location.host" in js
         assert 'host="ws://localhost:"' not in js
+        assert "__alttprLiveSram" in js
+        assert "0x040C" in js
+        assert "__alttprOnSramUpdate" in js
 
 
 def test_rom_validation_rejects_bad_size_and_md5(tmp_path: Path):
@@ -232,6 +235,9 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert "alttpr-tag-modal" in r_tracker_html.text
     assert "alttpr-map-tag-wrap" in r_tracker_html.text
     assert "images/items/flute.png" in r_tracker_html.text
+    assert "alttpr-dun-btn" in r_tracker_html.text
+    assert "alttpr-dun-panel" in r_tracker_html.text
+    assert "Eastern Palace" in r_tracker_html.text
 
     r_mp4 = client.get("/keepawake.mp4")
     assert r_mp4.status_code == 200
@@ -546,6 +552,8 @@ def test_i18n_default_english_and_persisted_language_switch(tmp_path: Path):
     tracker_es = client2.get("/tracker/tracker.html")
     assert tracker_es.status_code == 200
     assert "Mantener pantalla" in tracker_es.text
+    assert "Palacio del Este" in tracker_es.text
+    assert "Mazmorras" in tracker_es.text
 
     # Explicit query override still works
     assert client2.get("/api/schema?lang=en").json()["help"]["goal"]["title"] == "Goal"
@@ -659,3 +667,43 @@ def test_windows_platform_discovery(tmp_path: Path, monkeypatch):
     assert env["mode"] == "native"
     assert env["selected_core"] == str(dll_core)
     assert any(c["name"].endswith(".dll") for c in env["available_cores"])
+
+
+def test_dungeon_interior_catalog_integrity():
+    """Verify all 13 dungeons, 123 chests, unique SRAM flags, and parity with autot.js."""
+    import re
+    from backend.dungeon_data import DUNGEON_INTERIOR_DATA
+
+    assert len(DUNGEON_INTERIOR_DATA) == 13
+    ids = [d["id"] for d in DUNGEON_INTERIOR_DATA]
+    assert ids == ["EP", "DP", "ToH", "PoD", "SP", "SW", "TT", "IP", "MM", "TR", "GT", "HC", "CT"]
+
+    total_chests = 0
+    seen_pairs: set[tuple[int, int]] = set()
+    for d in DUNGEON_INTERIOR_DATA:
+        assert d["name_en"] and d["name_es"]
+        assert d["ramBytes"] and all(isinstance(b, int) for b in d["ramBytes"])
+        assert isinstance(d["smallkey"], int) and 0x4E0 <= d["smallkey"] <= 0x4ED
+        for item_key in ("map", "compass", "bigkey"):
+            off, mask = d[item_key]
+            assert 0x364 <= off <= 0x369 and 1 <= mask <= 0xFF
+        for ch in d["chests"]:
+            pair = (ch["off"], ch["mask"])
+            assert 0 <= ch["off"] < 0x500
+            assert ch["mask"] in (0x04, 0x08, 0x10, 0x20, 0x40, 0x80)
+            assert ch["name"]
+            assert pair not in seen_pairs, f"Duplicate SRAM flag {pair} in {d['id']}"
+            seen_pairs.add(pair)
+            total_chests += 1
+    assert total_chests == 123
+
+    autot_path = AppPaths().tracker_dir / "js" / "autot.js"
+    if autot_path.exists():
+        autot_text = autot_path.read_text(encoding="utf-8")
+        block = autot_text.split("var dungeonitemlocations =", 1)[1].split("var chestcounts_rom_map", 1)[0]
+        autot_pairs = {
+            (int(o, 16), int(m, 16))
+            for o, m in re.findall(r"\[(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+)\]", block)
+            if int(o, 16) < 0x300
+        }
+        assert autot_pairs == seen_pairs

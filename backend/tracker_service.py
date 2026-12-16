@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import re
 import socket
 import time
@@ -12,7 +13,8 @@ import qrcode
 import qrcode.image.svg
 
 from .config import AppPaths
-from .i18n import tr
+from .dungeon_data import DUNGEON_INTERIOR_DATA
+from .i18n import normalize_lang, tr
 
 _SPRITE_CACHE: dict[str, tuple[float, dict[str, str], dict[str, str], dict[str, str]]] = {}
 
@@ -251,6 +253,33 @@ def get_patched_autot_js(paths: AppPaths) -> str:
         'autotrackSetStatus("Connected to Deck - waiting for RetroArch..."); '
         'if (autotrackReconnectTimer === null) { autotrackReconnectTimer = setTimeout(function() { autotrackReconnectTimer = null; autotrackConnect(autotrackHost); }, 3000); }',
     )
+
+    # 3. Expose live SRAM buffer + active dungeon ID ($7E040C) for the built-in Dungeon Interior panel
+    old_track_tail = (
+        "                autotrackDoTracking(data);\n"
+        "                autotrackPrevData = data;\n"
+        "\t\t\t\trequestcounter = 0;\n"
+        "\t\t\t\thandleNextRomRequest();"
+    )
+    new_track_tail = (
+        "                autotrackDoTracking(data);\n"
+        "                autotrackPrevData = data;\n"
+        "                window.__alttprLiveSram = data;\n"
+        "                if (gamemode === 0x07) {\n"
+        "                    snesread(WRAM_START + 0x040C, 1, function (event4) {\n"
+        "                        window.__alttprDungeonByte = new Uint8Array(event4.data)[0];\n"
+        "                        if (window.__alttprOnSramUpdate) window.__alttprOnSramUpdate(data, window.__alttprDungeonByte);\n"
+        "                        requestcounter = 0;\n"
+        "                        handleNextRomRequest();\n"
+        "                    });\n"
+        "                } else {\n"
+        "                    window.__alttprDungeonByte = 0xFF;\n"
+        "                    if (window.__alttprOnSramUpdate) window.__alttprOnSramUpdate(data, 0xFF);\n"
+        "                    requestcounter = 0;\n"
+        "                    handleNextRomRequest();\n"
+        "                }"
+    )
+    patched = patched.replace(old_track_tail, new_track_tail)
     return patched
 
 
@@ -287,15 +316,46 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     if "<head>" in html and 'name="viewport"' not in html:
         html = html.replace("<head>", "<head>\n" + viewport_snippet, 1)
 
-    awake_title = tr(lang, "tracker_awake_title")
-    awake_off = tr(lang, "tracker_awake_off")
-    awake_on = tr(lang, "tracker_awake_on")
-    tag_title = tr(lang, "tracker_tag_title")
-    tag_off = tr(lang, "tracker_tag_off")
-    tag_on = tr(lang, "tracker_tag_on")
-    picker_clear = tr(lang, "tracker_picker_clear")
-    picker_close = tr(lang, "tracker_picker_close")
-    picker_hint = tr(lang, "tracker_picker_hint")
+    eff_lang = normalize_lang(lang)
+    awake_title = tr(eff_lang, "tracker_awake_title")
+    awake_off = tr(eff_lang, "tracker_awake_off")
+    awake_on = tr(eff_lang, "tracker_awake_on")
+    tag_title = tr(eff_lang, "tracker_tag_title")
+    tag_off = tr(eff_lang, "tracker_tag_off")
+    tag_on = tr(eff_lang, "tracker_tag_on")
+    picker_clear = tr(eff_lang, "tracker_picker_clear")
+    picker_close = tr(eff_lang, "tracker_picker_close")
+    picker_hint = tr(eff_lang, "tracker_picker_hint")
+    dun_btn = tr(eff_lang, "tracker_dun_btn")
+    dun_title = tr(eff_lang, "tracker_dun_title")
+    dun_autofollow = tr(eff_lang, "tracker_dun_autofollow")
+    dun_remaining = tr(eff_lang, "tracker_dun_remaining")
+    dun_all = tr(eff_lang, "tracker_dun_all")
+    dun_map = tr(eff_lang, "tracker_dun_map")
+    dun_compass = tr(eff_lang, "tracker_dun_compass")
+    dun_bigkey = tr(eff_lang, "tracker_dun_bigkey")
+    dun_keys = tr(eff_lang, "tracker_dun_keys")
+    dun_live_here = tr(eff_lang, "tracker_dun_live_here")
+    dun_all_cleared = tr(eff_lang, "tracker_dun_all_cleared")
+    dun_manual_hint = tr(eff_lang, "tracker_dun_manual_hint")
+
+    dungeon_catalog_json = json.dumps(
+        [
+            {
+                "id": d["id"],
+                "dunkaIndex": d["dunkaIndex"],
+                "ramBytes": d["ramBytes"],
+                "name": d["name_es"] if eff_lang == "es" else d["name_en"],
+                "map": d["map"],
+                "compass": d["compass"],
+                "bigkey": d["bigkey"],
+                "smallkey": d["smallkey"],
+                "chests": d["chests"],
+            }
+            for d in DUNGEON_INTERIOR_DATA
+        ],
+        ensure_ascii=False,
+    )
 
     keep_awake_snippet = f"""
 <!-- ALTTPR Deck: Mobile Toolbar (Screen Keep-Awake + Touch Item Tagger) -->
@@ -494,12 +554,241 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     border-color: rgba(229, 91, 91, 0.6);
     color: #ffb4b4;
   }}
+  #alttpr-dun-btn.in-dungeon {{
+    background: rgba(16, 120, 74, 0.94);
+    border-color: rgba(110, 231, 183, 0.8);
+    color: #ffffff;
+  }}
+  #alttpr-dun-btn.open {{
+    border-color: #f0c44d;
+    box-shadow: 0 0 0 2px rgba(240, 196, 77, 0.45);
+  }}
+  #alttpr-dun-backdrop {{
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: rgba(6, 10, 16, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    box-sizing: border-box;
+  }}
+  #alttpr-dun-backdrop.open {{
+    display: flex;
+  }}
+  #alttpr-dun-panel {{
+    width: 100%;
+    max-width: 420px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    background: #111b25;
+    border: 1px solid #35506b;
+    border-radius: 14px;
+    padding: 12px;
+    color: #eef4fa;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+  }}
+  @media (min-width: 960px) {{
+    #alttpr-dun-backdrop {{
+      inset: 44px 8px 8px auto;
+      width: 344px;
+      background: transparent;
+      padding: 0;
+      pointer-events: none;
+      align-items: stretch;
+    }}
+    #alttpr-dun-panel {{
+      max-width: none;
+      max-height: 100%;
+      height: 100%;
+      pointer-events: auto;
+    }}
+  }}
+  .alttpr-dun-top {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }}
+  .alttpr-dun-heading {{
+    font-size: 14px;
+    font-weight: 800;
+    color: #f0c44d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  .alttpr-dun-close-x {{
+    background: #1e2f40;
+    border: 1px solid #35506b;
+    color: #dbe8f5;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }}
+  .alttpr-dun-tabs {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }}
+  .alttpr-dun-tab {{
+    padding: 4px 7px;
+    border-radius: 7px;
+    border: 1px solid #2b4054;
+    background: #182533;
+    color: #c5d7e8;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }}
+  .alttpr-dun-tab.active {{
+    background: #f0c44d;
+    border-color: #ffe082;
+    color: #151205;
+  }}
+  .alttpr-dun-tab.cleared {{
+    opacity: 0.52;
+  }}
+  .alttpr-dun-tab.here {{
+    border-color: #2ecc8f;
+    box-shadow: 0 0 0 1px rgba(46, 204, 143, 0.55);
+  }}
+  .alttpr-dun-here-dot {{
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2ecc8f;
+    display: inline-block;
+  }}
+  .alttpr-dun-controls {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }}
+  .alttpr-dun-chip {{
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid #2e455c;
+    background: #1a2836;
+    color: #cfe0f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }}
+  .alttpr-dun-chip.active {{
+    background: rgba(46, 204, 143, 0.22);
+    border-color: #2ecc8f;
+    color: #9bf3cf;
+  }}
+  .alttpr-dun-stats {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 11.5px;
+  }}
+  .alttpr-dun-badge {{
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #839ab0;
+    font-weight: 700;
+  }}
+  .alttpr-dun-badge.have {{
+    background: rgba(46, 204, 143, 0.2);
+    color: #7df0be;
+  }}
+  .alttpr-dun-badge.count {{
+    background: rgba(240, 196, 77, 0.18);
+    color: #f6d36b;
+    margin-left: auto;
+  }}
+  .alttpr-dun-list {{
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 2px;
+  }}
+  .alttpr-dun-row {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #26394c;
+    background: #172432;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }}
+  .alttpr-dun-row.opened {{
+    background: rgba(20, 48, 38, 0.45);
+    border-color: rgba(46, 204, 143, 0.35);
+    color: #7ea396;
+    text-decoration: line-through;
+  }}
+  .alttpr-dun-row-left {{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }}
+  .alttpr-dun-check {{
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }}
+  .alttpr-dun-note {{
+    margin-top: 7px;
+    font-size: 10.5px;
+    color: #7f97ad;
+    text-align: center;
+  }}
 </style>
 <div id="alttpr-float-bar">
+  <button id="alttpr-dun-btn" class="alttpr-float-pill" type="button" title="{dun_title}">{dun_btn}</button>
   <button id="alttpr-tag-mode-btn" class="alttpr-float-pill" type="button" title="{tag_title}">{tag_off}</button>
   <button id="alttpr-awake-btn" class="alttpr-float-pill" type="button" title="{awake_title}">{awake_off}</button>
 </div>
 <video id="alttpr-awake-video" src="/keepawake.mp4" loop playsinline webkit-playsinline preload="none"></video>
+<div id="alttpr-dun-backdrop" role="dialog" aria-label="{dun_title}">
+  <div id="alttpr-dun-panel">
+    <div class="alttpr-dun-top">
+      <div class="alttpr-dun-heading" id="alttpr-dun-heading">{dun_title}</div>
+      <button type="button" class="alttpr-dun-close-x" id="alttpr-dun-close">✕</button>
+    </div>
+    <div class="alttpr-dun-tabs" id="alttpr-dun-tabs"></div>
+    <div class="alttpr-dun-controls">
+      <button type="button" class="alttpr-dun-chip active" id="alttpr-dun-follow">{dun_autofollow}</button>
+      <button type="button" class="alttpr-dun-chip" id="alttpr-dun-filter">{dun_remaining}</button>
+    </div>
+    <div class="alttpr-dun-stats" id="alttpr-dun-stats"></div>
+    <div class="alttpr-dun-list" id="alttpr-dun-list"></div>
+    <div class="alttpr-dun-note">{dun_manual_hint}</div>
+  </div>
+</div>
 <div id="alttpr-tag-backdrop" role="dialog" aria-modal="true">
   <div id="alttpr-tag-modal">
     <div class="alttpr-tag-head">
@@ -968,6 +1257,242 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     installHooks();
     syncTaggedMapIcons();
   }}, 400);
+}})();
+</script>
+<!-- ALTTPR Deck: Live Dungeon Interior Chest Tracker (SNI SRAM + Auto-Follow) -->
+<script>
+(function() {{
+  var DUNGEONS = {dungeon_catalog_json};
+  var STR = {{
+    btnDefault: "{dun_btn}",
+    map: "{dun_map}",
+    compass: "{dun_compass}",
+    bigkey: "{dun_bigkey}",
+    keys: "{dun_keys}",
+    here: "{dun_live_here}",
+    allCleared: "{dun_all_cleared}",
+    remaining: "{dun_remaining}",
+    showAll: "{dun_all}"
+  }};
+
+  var isOpen = false;
+  var autoFollow = true;
+  var remainingOnly = false;
+  var selectedId = "EP";
+  var liveDungeonId = null;
+  var manualChecks = {{}};
+
+  var dunBtn = document.getElementById("alttpr-dun-btn");
+  var backdrop = document.getElementById("alttpr-dun-backdrop");
+  var closeBtn = document.getElementById("alttpr-dun-close");
+  var headingEl = document.getElementById("alttpr-dun-heading");
+  var tabsEl = document.getElementById("alttpr-dun-tabs");
+  var followBtn = document.getElementById("alttpr-dun-follow");
+  var filterBtn = document.getElementById("alttpr-dun-filter");
+  var statsEl = document.getElementById("alttpr-dun-stats");
+  var listEl = document.getElementById("alttpr-dun-list");
+
+  function getSram() {{
+    return window.__alttprLiveSram || window.autotrackPrevData || null;
+  }}
+
+  function hasBit(sram, pair) {{
+    if (!sram || !pair) return false;
+    return (sram[pair[0]] & pair[1]) !== 0;
+  }}
+
+  function chestKey(dunId, idx) {{
+    return dunId + ":" + idx;
+  }}
+
+  function isChestOpened(dun, idx, sram) {{
+    var ch = dun.chests[idx];
+    var fromSram = sram ? ((sram[ch.off] & ch.mask) !== 0) : false;
+    var k = chestKey(dun.id, idx);
+    if (manualChecks[k] === true) return true;
+    if (manualChecks[k] === false) return false;
+    return fromSram;
+  }}
+
+  function countDungeon(dun, sram) {{
+    var opened = 0;
+    for (var i = 0; i < dun.chests.length; i++) {{
+      if (isChestOpened(dun, i, sram)) opened++;
+    }}
+    return {{ opened: opened, total: dun.chests.length, remaining: dun.chests.length - opened }};
+  }}
+
+  function findDungeonByByte(b) {{
+    if (typeof b !== "number" || b === 0xFF) return null;
+    for (var i = 0; i < DUNGEONS.length; i++) {{
+      if (DUNGEONS[i].ramBytes.indexOf(b) !== -1) return DUNGEONS[i].id;
+    }}
+    return null;
+  }}
+
+  function getDungeonById(id) {{
+    for (var i = 0; i < DUNGEONS.length; i++) {{
+      if (DUNGEONS[i].id === id) return DUNGEONS[i];
+    }}
+    return DUNGEONS[0];
+  }}
+
+  function updateToolbarButton() {{
+    if (!dunBtn) return;
+    var sram = getSram();
+    dunBtn.classList.toggle("open", isOpen);
+    if (liveDungeonId) {{
+      var ld = getDungeonById(liveDungeonId);
+      var cnt = countDungeon(ld, sram);
+      dunBtn.classList.add("in-dungeon");
+      dunBtn.textContent = "🏰 " + ld.id + " (" + cnt.opened + "/" + cnt.total + ")";
+    }} else {{
+      dunBtn.classList.remove("in-dungeon");
+      dunBtn.textContent = STR.btnDefault;
+    }}
+  }}
+
+  function renderPanel() {{
+    updateToolbarButton();
+    if (!isOpen) return;
+    var sram = getSram();
+    var dun = getDungeonById(selectedId);
+    var cnt = countDungeon(dun, sram);
+
+    headingEl.textContent = "🏰 " + dun.name + (liveDungeonId === dun.id ? " · " + STR.here : "");
+
+    // Tabs
+    tabsEl.innerHTML = "";
+    for (var i = 0; i < DUNGEONS.length; i++) {{
+      (function(d) {{
+        var c = countDungeon(d, sram);
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "alttpr-dun-tab"
+          + (d.id === selectedId ? " active" : "")
+          + (c.remaining === 0 ? " cleared" : "")
+          + (d.id === liveDungeonId ? " here" : "");
+        b.innerHTML = (d.id === liveDungeonId ? '<span class="alttpr-dun-here-dot"></span>' : "")
+          + d.id + " " + (c.remaining === 0 ? "✓" : c.remaining);
+        b.addEventListener("click", function() {{
+          selectedId = d.id;
+          renderPanel();
+        }});
+        tabsEl.appendChild(b);
+      }})(DUNGEONS[i]);
+    }}
+
+    // Live items strip
+    var hasMap = hasBit(sram, dun.map);
+    var hasCompass = hasBit(sram, dun.compass);
+    var hasBigKey = hasBit(sram, dun.bigkey);
+    var keyCount = sram && typeof sram[dun.smallkey] === "number" ? sram[dun.smallkey] : 0;
+    statsEl.innerHTML =
+      '<span class="alttpr-dun-badge ' + (hasMap ? "have" : "") + '">🗺 ' + STR.map + '</span>' +
+      '<span class="alttpr-dun-badge ' + (hasCompass ? "have" : "") + '">🧭 ' + STR.compass + '</span>' +
+      '<span class="alttpr-dun-badge ' + (hasBigKey ? "have" : "") + '">🔑 ' + STR.bigkey + '</span>' +
+      '<span class="alttpr-dun-badge ' + (keyCount > 0 ? "have" : "") + '">🗝 ' + STR.keys + ': ' + keyCount + '</span>' +
+      '<span class="alttpr-dun-badge count">' + cnt.opened + ' / ' + cnt.total + '</span>';
+
+    // Chest list
+    listEl.innerHTML = "";
+    var rendered = 0;
+    for (var j = 0; j < dun.chests.length; j++) {{
+      (function(idx) {{
+        var ch = dun.chests[idx];
+        var opened = isChestOpened(dun, idx, sram);
+        if (remainingOnly && opened) return;
+        rendered++;
+        var icon = ch.tag === "boss" ? "👑" : (ch.tag === "big" ? "🔑" : (ch.tag === "special" ? "🔥" : "📦"));
+        var row = document.createElement("div");
+        row.className = "alttpr-dun-row" + (opened ? " opened" : "");
+        row.innerHTML =
+          '<span class="alttpr-dun-row-left"><span>' + icon + '</span><span>' + ch.name + '</span></span>' +
+          '<span class="alttpr-dun-check">' + (opened ? "✓" : "○") + '</span>';
+        row.addEventListener("click", function() {{
+          var k = chestKey(dun.id, idx);
+          var cur = isChestOpened(dun, idx, getSram());
+          manualChecks[k] = !cur;
+          renderPanel();
+        }});
+        listEl.appendChild(row);
+      }})(j);
+    }}
+    if (rendered === 0) {{
+      var empty = document.createElement("div");
+      empty.className = "alttpr-dun-note";
+      empty.style.padding = "18px 8px";
+      empty.textContent = STR.allCleared;
+      listEl.appendChild(empty);
+    }}
+  }}
+
+  window.__alttprOnSramUpdate = function(sramData, dungeonByte) {{
+    var detected = findDungeonByByte(dungeonByte);
+    var changed = detected !== liveDungeonId;
+    liveDungeonId = detected;
+    if (autoFollow && detected && changed) {{
+      selectedId = detected;
+    }}
+    renderPanel();
+  }};
+
+  if (dunBtn) {{
+    dunBtn.addEventListener("click", function(ev) {{
+      ev.stopPropagation();
+      isOpen = !isOpen;
+      if (isOpen && autoFollow && liveDungeonId) {{
+        selectedId = liveDungeonId;
+      }}
+      backdrop.classList.toggle("open", isOpen);
+      renderPanel();
+    }});
+  }}
+  if (closeBtn) {{
+    closeBtn.addEventListener("click", function() {{
+      isOpen = false;
+      backdrop.classList.remove("open");
+      updateToolbarButton();
+    }});
+  }}
+  if (backdrop) {{
+    backdrop.addEventListener("click", function(ev) {{
+      if (ev.target === backdrop) {{
+        isOpen = false;
+        backdrop.classList.remove("open");
+        updateToolbarButton();
+      }}
+    }});
+  }}
+  if (followBtn) {{
+    followBtn.addEventListener("click", function() {{
+      autoFollow = !autoFollow;
+      followBtn.classList.toggle("active", autoFollow);
+      if (autoFollow && liveDungeonId) {{
+        selectedId = liveDungeonId;
+        renderPanel();
+      }}
+    }});
+  }}
+  if (filterBtn) {{
+    filterBtn.addEventListener("click", function() {{
+      remainingOnly = !remainingOnly;
+      filterBtn.classList.toggle("active", remainingOnly);
+      filterBtn.textContent = remainingOnly ? STR.showAll : STR.remaining;
+      renderPanel();
+    }});
+  }}
+
+  setInterval(function() {{
+    if (typeof window.__alttprDungeonByte === "number") {{
+      var det = findDungeonByByte(window.__alttprDungeonByte);
+      if (det !== liveDungeonId) {{
+        liveDungeonId = det;
+        if (autoFollow && det) selectedId = det;
+      }}
+    }}
+    renderPanel();
+  }}, 700);
 }})();
 </script>
 """
