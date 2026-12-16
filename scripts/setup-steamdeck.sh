@@ -17,14 +17,23 @@ if [[ "${ALTTPR_SKIP_BOOTSTRAP:-0}" != "1" ]]; then
   python3 "$APP_DIR/scripts/bootstrap-vendor.py"
 fi
 
-if [[ ! -d "$APP_DIR/.venv" ]]; then
-  echo "==> Creating Python virtual environment..."
-  python3 -m venv "$APP_DIR/.venv"
+# Create or repair Python virtualenv (SteamOS updates can bump the system Python
+# minor version, breaking an existing .venv's site-packages path).
+if [[ ! -x "$APP_DIR/.venv/bin/python3" ]] || ! "$APP_DIR/.venv/bin/python3" -m pip --version >/dev/null 2>&1; then
+  echo "==> Creating/rebuilding Python virtual environment..."
+  rm -rf "$APP_DIR/.venv"
+  if ! python3 -m venv "$APP_DIR/.venv"; then
+    python3 -m venv --without-pip "$APP_DIR/.venv"
+  fi
+  if ! "$APP_DIR/.venv/bin/python3" -m pip --version >/dev/null 2>&1; then
+    "$APP_DIR/.venv/bin/python3" -m ensurepip --upgrade >/dev/null 2>&1 || \
+      curl -fsSL https://bootstrap.pypa.io/get-pip.py | "$APP_DIR/.venv/bin/python3"
+  fi
 fi
 
 echo "==> Installing/updating Python dependencies..."
-"$APP_DIR/.venv/bin/pip" install --upgrade pip >/dev/null
-"$APP_DIR/.venv/bin/pip" install -r "$APP_DIR/requirements.txt"
+"$APP_DIR/.venv/bin/python3" -m pip install --upgrade pip >/dev/null
+"$APP_DIR/.venv/bin/python3" -m pip install -r "$APP_DIR/requirements.txt"
 
 chmod +x "$APP_DIR/scripts/launch-alttpr-deck.sh" \
          "$APP_DIR/scripts/bootstrap-vendor.py" \
