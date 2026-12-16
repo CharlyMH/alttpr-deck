@@ -145,27 +145,29 @@ To run the local web server directly (accessible at `http://127.0.0.1:8765`):
 
 ## Credits & Third-Party Projects
 
-ALTTPR Deck stands on the shoulders of the amazing *A Link to the Past Randomizer* and open-source emulation communities. None of the upstream tools below are claimed as original work — they are fetched cleanly at setup time from their respective repositories and credited here:
+ALTTPR Deck stands on the shoulders of the amazing *A Link to the Past Randomizer* and open-source emulation communities. None of the upstream tools below are claimed as original work or redistributed in this repository — they are fetched directly from their official sources at setup time and credited here with their respective licenses:
 
-| Project / Library | Authors / Source | Role in ALTTPR Deck |
-| :--- | :--- | :--- |
-| **[ALTTPR (`alttpr.com`)](https://alttpr.com/)** | Veetorp, Karkat, ChristosOwen, Smallhacker, Dessyreqt & the ALTTPR Community | Online seed generation API, official option definitions (`alttpr.com/en/options`), and community Link sprite catalog |
-| **[ALttPDoorRandomizer](https://github.com/aerinon/ALttPDoorRandomizer)** | aerinon & contributors | 100% offline seed generation engine and Door Shuffle |
-| **[ALTTPR Community Tracker](https://github.com/bigdunka/alttptracker)** | bigdunka & contributors | Web-based item & map auto-tracker served over local Wi-Fi |
-| **[SNI (Super Nintendo Interface)](https://github.com/alttpo/sni)** | alttpo & contributors | Headless USB2SNES / RetroArch memory bridge for live auto-tracking |
-| **[pyz3r](https://github.com/tcprescott/pyz3r)** | tcprescott | Python `alttpr.com` API client, Customizer payload conversion, and ROM cosmetic patching |
-| **[python-bps-continued](https://pypi.org/project/python-bps-continued/)** | Python BPS contributors | Binary BPS ROM patch application |
-| **[RetroArch & Libretro (`bsnes_mercury_balanced`)](https://www.libretro.com/)** | Libretro Team / near (byuu) | SNES emulation and UDP `READ_CORE_MEMORY` / `SET_MEMORY_MAPS` support |
-| **[EmuDeck](https://www.emudeck.com/)** | EmuDeck Team | Standard Steam Deck Flatpak RetroArch & ROM directory layout compatibility |
-| **[FastAPI](https://fastapi.tiangolo.com/) & [Uvicorn](https://www.uvicorn.org/)** | Sebastián Ramírez / Encode | Local HTTP API and `/ws/sni` WebSocket proxy |
-| **[Electron](https://www.electronjs.org/)** | OpenJS Foundation / Electron Contributors | Native fullscreen desktop container for Steam Gaming Mode |
-| **[python-qrcode](https://github.com/lincolnloop/python-qrcode)** | Lincoln Loop & contributors | Pure-Python inline SVG QR code generation |
-| **[Google Antigravity](https://antigravity.google/)** | Google | AI-assisted development environment used to design, build, test, and generate the project and artwork |
+| Project / Library | Authors / Source | License | Role in ALTTPR Deck |
+| :--- | :--- | :--- | :--- |
+| **[ALTTPR (`alttpr.com`)](https://alttpr.com/)** | Veetorp, Karkat, ChristosOwen, Smallhacker, Dessyreqt & the ALTTPR Community | MIT | Online seed generation API, official option definitions (`alttpr.com/en/options`), and community Link sprite catalog |
+| **[ALttPDoorRandomizer](https://github.com/aerinon/ALttPDoorRandomizer)** | LLCoolDave (original), aerinon & contributors | MIT | 100% offline seed generation engine and Door Shuffle *(downloaded at setup; also checks `aioconsole` [GPL-3.0] as an external subprocess dependency)* |
+| **[ALTTPR Community Tracker](https://github.com/bigdunka/alttptracker)** | Crossproduct, halfarebel, bigdunka, Catobat & contributors | All Rights Reserved *(no LICENSE file in upstream repo)* | Web-based item & map auto-tracker *(not redistributed in this repo — downloaded directly from upstream onto the user's device for local LAN use)* |
+| **[SNI (Super Nintendo Interface)](https://github.com/alttpo/sni)** | alttpo & contributors | MIT | Headless USB2SNES / RetroArch memory bridge for live auto-tracking |
+| **[pyz3r](https://github.com/tcprescott/pyz3r)** | tcprescott | Apache-2.0 | Python `alttpr.com` API client, Customizer payload conversion, and ROM cosmetic patching |
+| **[python-bps-continued](https://pypi.org/project/python-bps-continued/)** | Python BPS contributors | WTFPL | Binary BPS ROM patch application |
+| **[RetroArch & Libretro (`bsnes_mercury_balanced`)](https://www.libretro.com/)** | Libretro Team / near (byuu) | GPL-3.0 | SNES emulation and UDP `READ_CORE_MEMORY` / `SET_MEMORY_MAPS` support *(downloaded directly from Libretro Buildbot at setup)* |
+| **[EmuDeck](https://www.emudeck.com/)** | EmuDeck Team | GPL-3.0 | Standard Steam Deck Flatpak RetroArch & ROM directory layout compatibility |
+| **[FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/), [httpx](https://www.python-httpx.org/), [websockets](https://websockets.readthedocs.io/), [Pydantic](https://docs.pydantic.dev/)** | Sebastián Ramírez, Encode & contributors | MIT / BSD-3-Clause | Local HTTP API and `/ws/sni` WebSocket proxy |
+| **[Electron](https://www.electronjs.org/)** | OpenJS Foundation / Electron Contributors | MIT | Native fullscreen desktop container for Steam Gaming Mode |
+| **[python-qrcode](https://github.com/lincolnloop/python-qrcode)** | Lincoln Loop & contributors | BSD-3-Clause | Pure-Python inline SVG QR code generation |
+| **[Google Antigravity](https://antigravity.google/)** | Google | — | AI-assisted development platform used to design, build, test, and generate the project and artwork |
 
-*The Legend of Zelda: A Link to the Past* is a trademark of Nintendo Co., Ltd. This is an unofficial, fan-made open-source utility and is not affiliated with or endorsed by Nintendo or Valve.
+*The Legend of Zelda: A Link to the Past* is a trademark of Nintendo Co., Ltd. This is an unofficial, fan-made, non-commercial open-source utility and is not affiliated with or endorsed by Nintendo or Valve.
 
 ---
 
 ## License
 
-This project is released under the [MIT License](LICENSE). Third-party components downloaded by `scripts/bootstrap-vendor.py` remain under their respective upstream licenses.
+- **Source code**: All original source code in this repository is released under the [MIT License](LICENSE).
+- **Steam artwork (`assets/steam/` & `frontend/icon.png`)**: Included as **non-commercial fan art** inspired by *The Legend of Zelda: A Link to the Past* (1991) for personal Steam library use only; these graphics are **not** licensed for commercial redistribution under MIT, and all related characters, emblems, and trademarks (including the Triforce and Master Sword) remain the property of Nintendo Co., Ltd.
+- **Third-party runtime components**: Components downloaded at setup by `scripts/bootstrap-vendor.py` and Python packages installed via `requirements.txt` remain governed by their respective upstream licenses (note that `aioconsole` [GPL-3.0] is listed in `requirements.txt` solely for the external `ALttPDoorRandomizer` subprocess and is not imported by ALTTPR Deck's own code).
