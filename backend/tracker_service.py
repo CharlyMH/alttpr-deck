@@ -290,19 +290,30 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     awake_title = tr(lang, "tracker_awake_title")
     awake_off = tr(lang, "tracker_awake_off")
     awake_on = tr(lang, "tracker_awake_on")
+    tag_title = tr(lang, "tracker_tag_title")
+    tag_off = tr(lang, "tracker_tag_off")
+    tag_on = tr(lang, "tracker_tag_on")
+    picker_clear = tr(lang, "tracker_picker_clear")
+    picker_close = tr(lang, "tracker_picker_close")
+    picker_hint = tr(lang, "tracker_picker_hint")
 
     keep_awake_snippet = f"""
-<!-- ALTTPR Deck: Mobile Screen Keep-Awake (WakeLock API + silent MP4 fallback for LAN HTTP) -->
+<!-- ALTTPR Deck: Mobile Toolbar (Screen Keep-Awake + Touch Item Tagger) -->
 <style>
-  #alttpr-awake-btn {{
+  #alttpr-float-bar {{
     position: fixed;
     right: 8px;
     top: 8px;
     z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }}
+  .alttpr-float-pill {{
     padding: 6px 10px;
     border-radius: 999px;
     border: 1px solid rgba(255,255,255,0.28);
-    background: rgba(20, 24, 34, 0.86);
+    background: rgba(20, 24, 34, 0.88);
     color: #e2e8f0;
     font: 600 12px/1.1 system-ui, -apple-system, sans-serif;
     cursor: pointer;
@@ -315,6 +326,11 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     border-color: rgba(110, 231, 183, 0.7);
     color: #ffffff;
   }}
+  #alttpr-tag-mode-btn.active {{
+    background: rgba(217, 155, 24, 0.95);
+    border-color: rgba(255, 224, 130, 0.9);
+    color: #141105;
+  }}
   #alttpr-awake-video {{
     position: fixed;
     right: 0;
@@ -325,9 +341,179 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     pointer-events: none;
     z-index: -1;
   }}
+  .alttpr-map-tag-wrap {{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    pointer-events: none;
+    z-index: 6;
+  }}
+  .alttpr-map-tag-wrap img {{
+    width: 84%;
+    height: 84%;
+    max-width: 19px;
+    max-height: 19px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);
+  }}
+  .alttpr-map-tag-wrap.multi img {{
+    width: 68%;
+    height: 68%;
+    max-width: 15px;
+    max-height: 15px;
+  }}
+  .dungeon .alttpr-map-tag-wrap {{
+    inset: auto -4px -4px auto;
+    background: rgba(12, 18, 24, 0.88);
+    border: 1px solid #ffd866;
+    border-radius: 5px;
+    padding: 1px 2px;
+  }}
+  .dungeon .alttpr-map-tag-wrap img {{
+    width: 16px;
+    height: 16px;
+  }}
+  .opened > .alttpr-map-tag-wrap {{
+    display: none;
+  }}
+  #alttpr-tag-backdrop {{
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: rgba(6, 10, 16, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    box-sizing: border-box;
+  }}
+  #alttpr-tag-backdrop.open {{
+    display: flex;
+  }}
+  #alttpr-tag-modal {{
+    width: 100%;
+    max-width: 390px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #131d27;
+    border: 1px solid #35506b;
+    border-radius: 14px;
+    padding: 12px;
+    color: #eef4fa;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  }}
+  .alttpr-tag-head {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }}
+  .alttpr-tag-title {{
+    font-size: 14px;
+    font-weight: 700;
+    color: #f0c44d;
+  }}
+  .alttpr-tag-hint {{
+    font-size: 11.5px;
+    color: #9bb0c5;
+    margin-bottom: 8px;
+  }}
+  .alttpr-quick-spots {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 10px;
+  }}
+  .alttpr-spot-chip {{
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid #2e455c;
+    background: #1b2a38;
+    color: #cfe0f0;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }}
+  .alttpr-spot-chip.active {{
+    background: #f0c44d;
+    border-color: #ffe082;
+    color: #151205;
+  }}
+  .alttpr-item-grid {{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }}
+  .alttpr-pick-btn {{
+    height: 46px;
+    border-radius: 9px;
+    border: 1px solid #2b4054;
+    background: #1a2734;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 4px;
+    -webkit-tap-highlight-color: transparent;
+  }}
+  .alttpr-pick-btn.active {{
+    border-color: #f0c44d;
+    background: rgba(240, 196, 77, 0.22);
+  }}
+  .alttpr-pick-btn img {{
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }}
+  .alttpr-tag-foot {{
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+  }}
+  .alttpr-foot-btn {{
+    flex: 1;
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1px solid #35506b;
+    background: #203447;
+    color: #eef4fa;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }}
+  .alttpr-foot-btn.danger {{
+    background: rgba(220, 76, 76, 0.25);
+    border-color: rgba(229, 91, 91, 0.6);
+    color: #ffb4b4;
+  }}
 </style>
-<button id="alttpr-awake-btn" type="button" title="{awake_title}">{awake_off}</button>
+<div id="alttpr-float-bar">
+  <button id="alttpr-tag-mode-btn" class="alttpr-float-pill" type="button" title="{tag_title}">{tag_off}</button>
+  <button id="alttpr-awake-btn" class="alttpr-float-pill" type="button" title="{awake_title}">{awake_off}</button>
+</div>
 <video id="alttpr-awake-video" src="/keepawake.mp4" loop playsinline webkit-playsinline preload="none"></video>
+<div id="alttpr-tag-backdrop" role="dialog" aria-modal="true">
+  <div id="alttpr-tag-modal">
+    <div class="alttpr-tag-head">
+      <div class="alttpr-tag-title" id="alttpr-tag-title">📍 Location</div>
+    </div>
+    <div class="alttpr-tag-hint">{picker_hint}</div>
+    <div class="alttpr-quick-spots" id="alttpr-quick-spots"></div>
+    <div class="alttpr-item-grid" id="alttpr-item-grid"></div>
+    <div class="alttpr-tag-foot">
+      <button type="button" class="alttpr-foot-btn danger" id="alttpr-tag-clear">🗑 {picker_clear}</button>
+      <button type="button" class="alttpr-foot-btn" id="alttpr-tag-close">✕ {picker_close}</button>
+    </div>
+  </div>
+</div>
 <script>
 (function() {{
   var btn = document.getElementById("alttpr-awake-btn");
@@ -389,8 +575,6 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     }}
   }});
 
-  // If WakeLock API works without gesture (HTTPS/localhost), enable automatically;
-  // otherwise keep the 1-tap button ready for mobile HTTP.
   if ("wakeLock" in navigator && navigator.wakeLock && window.isSecureContext) {{
     acquire();
   }} else {{
@@ -398,40 +582,7 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
   }}
 }})();
 </script>
-<!-- ALTTPR Deck: Render pixel-art item icons on map locations tagged via right-click -->
-<style>
-  .alttpr-map-tag-wrap {{
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    pointer-events: none;
-    z-index: 6;
-  }}
-  .alttpr-map-tag-wrap img {{
-    width: 19px;
-    height: 19px;
-    object-fit: contain;
-    image-rendering: pixelated;
-    filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);
-  }}
-  .alttpr-map-tag-wrap.multi img {{
-    width: 15px;
-    height: 15px;
-  }}
-  .dungeon .alttpr-map-tag-wrap {{
-    inset: auto -4px -4px auto;
-    background: rgba(12, 18, 24, 0.88);
-    border: 1px solid #ffd866;
-    border-radius: 5px;
-    padding: 1px 2px;
-  }}
-  .opened > .alttpr-map-tag-wrap {{
-    display: none;
-  }}
-</style>
+<!-- ALTTPR Deck: Render pixel-art item icons on map locations + mobile touch picker -->
 <script>
 (function() {{
   var ICON_MAP = {{
@@ -479,8 +630,44 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     "10 Bombs": "images/items/bomb.png",
     "Heart Container": "images/items/heartcontainer.png",
     "Sanctuary Heart": "images/items/heartcontainer.png",
-    "TT Bomb Floor": "images/dungeons/bombablefloor1.png"
+    "TT Bomb Floor": "images/dungeons/bombablefloor1.png",
+    "Big Key": "images/dungeons/bigkey.png",
+    "Small Key": "images/dungeons/smallkeyfull.png"
   }};
+
+  var PICKER_ITEMS = [
+    "Flute", "Pegasus Boots", "Hookshot", "Hammer", "Mirror", "Lamp",
+    "Fire Rod", "Ice Rod", "Cane of Somaria", "Cane of Byrna", "Cape", "Flippers",
+    "Moon Pearl", "Book of Mudora", "Shovel", "Powder", "Mushroom", "Bug Net",
+    "Bombos", "Ether", "Quake", "Bow", "Silver Arrows", "Sword",
+    "Gloves", "Bottle", "Blue Boomerang", "Half Magic", "Big Key", "Small Key"
+  ];
+
+  var QUICK_SPOT_KEYWORDS = [
+    {{ label: "Lumberjack", match: "lumberjack tree" }},
+    {{ label: "Pedestal", match: "master sword pedestal" }},
+    {{ label: "Spectacle Rock", match: "spectacle rock" }},
+    {{ label: "Floating Island", match: "floating island" }},
+    {{ label: "Zora", match: "king zora" }},
+    {{ label: "Bombos", match: "bombos tablet" }},
+    {{ label: "Ether", match: "ether tablet" }},
+    {{ label: "Library", match: "library" }}
+  ];
+
+  var tagMode = false;
+  var activeTarget = null;
+  var suppressNextClick = false;
+  var longPressTimer = null;
+  var touchStartX = 0;
+  var touchStartY = 0;
+
+  var tagBtn = document.getElementById("alttpr-tag-mode-btn");
+  var backdrop = document.getElementById("alttpr-tag-backdrop");
+  var titleEl = document.getElementById("alttpr-tag-title");
+  var spotsEl = document.getElementById("alttpr-quick-spots");
+  var gridEl = document.getElementById("alttpr-item-grid");
+  var clearBtn = document.getElementById("alttpr-tag-clear");
+  var closeBtn = document.getElementById("alttpr-tag-close");
 
   function iconForName(rawName) {{
     var name = (rawName || "").trim();
@@ -490,6 +677,10 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     if (name.indexOf("Big Key") !== -1) return "images/dungeons/bigkey.png";
     if (name.indexOf("Key") !== -1) return "images/dungeons/smallkeyfull.png";
     return null;
+  }}
+
+  function cleanCaption(raw) {{
+    return String(raw || "").replace(/\\{{[^}}]+\\}}/g, "").replace(/\\s+/g, " ").trim();
   }}
 
   function renderTagOverlay(el, content, isOpened) {{
@@ -542,6 +733,214 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
       }}
     }}
   }}
+
+  function findTargetFromElement(node) {{
+    var cur = node;
+    while (cur && cur !== document.body) {{
+      if (cur.id) {{
+        var mLoc = /^locationMap(\\d+)$/.exec(cur.id);
+        if (mLoc) return {{ kind: "chest", index: parseInt(mLoc[1], 10) }};
+        var mDun = /^dungeon(\\d+)$/.exec(cur.id);
+        if (mDun) return {{ kind: "dungeon", index: parseInt(mDun[1], 10) }};
+      }}
+      cur = cur.parentElement;
+    }}
+    return null;
+  }}
+
+  function findNearestMapTarget(clientX, clientY, maxDist) {{
+    var best = null;
+    var bestDist = maxDist;
+    var nodes = document.querySelectorAll('[id^="locationMap"], [id^="dungeon"]');
+    for (var i = 0; i < nodes.length; i++) {{
+      var el = nodes[i];
+      if (!el.offsetParent || el.classList.contains("opened")) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2;
+      var dist = Math.hypot(clientX - cx, clientY - cy);
+      if (dist < bestDist) {{
+        var t = findTargetFromElement(el);
+        if (t) {{
+          bestDist = dist;
+          best = t;
+        }}
+      }}
+    }}
+    return best;
+  }}
+
+  function getTargetObj(target) {{
+    if (!target) return null;
+    if (target.kind === "chest" && Array.isArray(window.chests)) return window.chests[target.index] || null;
+    if (target.kind === "dungeon" && Array.isArray(window.dungeons)) return window.dungeons[target.index] || null;
+    return null;
+  }}
+
+  function renderPicker() {{
+    var obj = getTargetObj(activeTarget);
+    if (!obj) return;
+    var existing = (obj.content || "").split(",").map(function(s) {{ return s.trim(); }}).filter(Boolean);
+    titleEl.textContent = "📍 " + cleanCaption(obj.caption || ("#" + activeTarget.index)) + (existing.length ? " (" + existing.join(", ") + ")" : "");
+
+    // Quick-switch peekable spots row
+    spotsEl.innerHTML = "";
+    if (Array.isArray(window.chests)) {{
+      for (var s = 0; s < QUICK_SPOT_KEYWORDS.length; s++) {{
+        var kw = QUICK_SPOT_KEYWORDS[s];
+        var foundIdx = -1;
+        for (var ci = 0; ci < window.chests.length; ci++) {{
+          var cc = window.chests[ci];
+          if (cc && !cc.is_opened && String(cc.caption || "").toLowerCase().indexOf(kw.match) !== -1) {{
+            foundIdx = ci;
+            break;
+          }}
+        }}
+        if (foundIdx >= 0) {{
+          (function(idx, lbl) {{
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "alttpr-spot-chip" + (activeTarget.kind === "chest" && activeTarget.index === idx ? " active" : "");
+            b.textContent = lbl;
+            b.addEventListener("click", function() {{
+              activeTarget = {{ kind: "chest", index: idx }};
+              renderPicker();
+            }});
+            spotsEl.appendChild(b);
+          }})(foundIdx, kw.label);
+        }}
+      }}
+    }}
+
+    // Item icon buttons
+    gridEl.innerHTML = "";
+    for (var i = 0; i < PICKER_ITEMS.length; i++) {{
+      (function(itemName) {{
+        var b = document.createElement("button");
+        b.type = "button";
+        var isSet = existing.indexOf(itemName) !== -1;
+        b.className = "alttpr-pick-btn" + (isSet ? " active" : "");
+        b.title = itemName;
+        var img = document.createElement("img");
+        img.src = iconForName(itemName);
+        img.alt = itemName;
+        b.appendChild(img);
+        b.addEventListener("click", function() {{
+          var curObj = getTargetObj(activeTarget);
+          if (!curObj) return;
+          var list = (curObj.content || "").split(",").map(function(s) {{ return s.trim(); }}).filter(Boolean);
+          var pos = list.indexOf(itemName);
+          if (pos >= 0) {{
+            list.splice(pos, 1);
+          }} else {{
+            list.push(itemName);
+          }}
+          curObj.content = list.join(", ");
+          syncTaggedMapIcons();
+          closePicker();
+        }});
+        gridEl.appendChild(b);
+      }})(PICKER_ITEMS[i]);
+    }}
+  }}
+
+  function openPicker(target) {{
+    activeTarget = target;
+    if (!getTargetObj(activeTarget)) return;
+    renderPicker();
+    backdrop.classList.add("open");
+  }}
+
+  function closePicker() {{
+    backdrop.classList.remove("open");
+    activeTarget = null;
+  }}
+
+  function updateTagBtnUI() {{
+    if (!tagBtn) return;
+    tagBtn.classList.toggle("active", tagMode);
+    tagBtn.textContent = tagMode ? "{tag_on}" : "{tag_off}";
+  }}
+
+  if (tagBtn) {{
+    tagBtn.addEventListener("click", function(ev) {{
+      ev.stopPropagation();
+      tagMode = !tagMode;
+      updateTagBtnUI();
+    }});
+  }}
+  if (clearBtn) {{
+    clearBtn.addEventListener("click", function() {{
+      var obj = getTargetObj(activeTarget);
+      if (obj) {{
+        obj.content = "";
+        syncTaggedMapIcons();
+      }}
+      closePicker();
+    }});
+  }}
+  if (closeBtn) closeBtn.addEventListener("click", closePicker);
+  if (backdrop) {{
+    backdrop.addEventListener("click", function(ev) {{
+      if (ev.target === backdrop) closePicker();
+    }});
+  }}
+
+  // Intercept single taps on map when Tag Mode is ON (with generous touch hit-assist)
+  document.addEventListener("click", function(ev) {{
+    if (suppressNextClick) {{
+      suppressNextClick = false;
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
+    }}
+    if (!tagMode) return;
+    if (backdrop.contains(ev.target) || (tagBtn && tagBtn.contains(ev.target))) return;
+    var mapEl = document.getElementById("map");
+    if (!mapEl || !mapEl.contains(ev.target)) return;
+    var target = findTargetFromElement(ev.target) || findNearestMapTarget(ev.clientX, ev.clientY, 28);
+    if (target) {{
+      ev.preventDefault();
+      ev.stopPropagation();
+      openPicker(target);
+    }}
+  }}, true);
+
+  // Touch long-press (~420ms) opens the item picker on Android & iOS without accidental chest clicks
+  document.addEventListener("touchstart", function(ev) {{
+    if (!ev.touches || ev.touches.length !== 1) return;
+    var mapEl = document.getElementById("map");
+    if (!mapEl || !mapEl.contains(ev.target)) return;
+    var touch = ev.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    var target = findTargetFromElement(ev.target) || findNearestMapTarget(touch.clientX, touch.clientY, 22);
+    if (!target) return;
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(function() {{
+      longPressTimer = null;
+      suppressNextClick = true;
+      if (navigator.vibrate) try {{ navigator.vibrate(25); }} catch (e) {{}}
+      openPicker(target);
+    }}, 420);
+  }}, {{ passive: true }});
+
+  document.addEventListener("touchmove", function(ev) {{
+    if (!longPressTimer || !ev.touches || !ev.touches.length) return;
+    var t = ev.touches[0];
+    if (Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 12) {{
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }}
+  }}, {{ passive: true }});
+
+  document.addEventListener("touchend", function() {{
+    if (longPressTimer) {{
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }}
+  }}, {{ passive: true }});
 
   function wrapFn(name) {{
     var orig = window[name];

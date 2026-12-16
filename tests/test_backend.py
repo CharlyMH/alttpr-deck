@@ -228,6 +228,8 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert r_tracker_html.status_code == 200
     assert "viewport" in r_tracker_html.text
     assert "alttpr-awake-btn" in r_tracker_html.text
+    assert "alttpr-tag-mode-btn" in r_tracker_html.text
+    assert "alttpr-tag-modal" in r_tracker_html.text
     assert "alttpr-map-tag-wrap" in r_tracker_html.text
     assert "images/items/flute.png" in r_tracker_html.text
 

@@ -48,10 +48,16 @@ MESSAGES: dict[str, dict[str, str]] = {
         "door_basic": "Basic (Within each dungeon)",
         "door_partitioned": "Partitioned",
         "door_crossed": "Crossed (Between dungeons)",
-        # Tracker mobile keep-awake widget
+        # Tracker mobile keep-awake & touch tagger widgets
         "tracker_awake_title": "Prevent mobile screen from turning off",
         "tracker_awake_off": "☀ Keep screen on",
         "tracker_awake_on": "☀ Screen awake",
+        "tracker_tag_title": "Tap map locations to tag seen items",
+        "tracker_tag_off": "📌 Tag item",
+        "tracker_tag_on": "📌 Tagging: ON",
+        "tracker_picker_clear": "Clear",
+        "tracker_picker_close": "Close",
+        "tracker_picker_hint": "Tap an item to place on map (or pick a peekable spot):",
         # Safe updater component names
         "upd_name_online": "alttpr.com Schema & Sprites",
         "upd_name_offline": "Offline Engine (ALttPDoorRandomizer)",
@@ -153,10 +159,16 @@ MESSAGES: dict[str, dict[str, str]] = {
         "door_basic": "Basic (Dentro de cada mazmorra)",
         "door_partitioned": "Partitioned",
         "door_crossed": "Crossed (Entre mazmorras)",
-        # Tracker mobile keep-awake widget
+        # Tracker mobile keep-awake & touch tagger widgets
         "tracker_awake_title": "Evita que se apague la pantalla del móvil",
         "tracker_awake_off": "☀ Mantener pantalla",
         "tracker_awake_on": "☀ Pantalla activa",
+        "tracker_tag_title": "Toca ubicaciones del mapa para marcar objetos vistos",
+        "tracker_tag_off": "📌 Marcar objeto",
+        "tracker_tag_on": "📌 Marcando: ON",
+        "tracker_picker_clear": "Limpiar",
+        "tracker_picker_close": "Cerrar",
+        "tracker_picker_hint": "Elige un objeto para mostrar en el mapa (o cambia de ubicación visible):",
         # Safe updater component names
         "upd_name_online": "Esquema y Sprites de alttpr.com",
         "upd_name_offline": "Motor Offline (ALttPDoorRandomizer)",
