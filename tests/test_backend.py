@@ -228,6 +228,8 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert r_tracker_html.status_code == 200
     assert "viewport" in r_tracker_html.text
     assert "alttpr-awake-btn" in r_tracker_html.text
+    assert "alttpr-map-tag-wrap" in r_tracker_html.text
+    assert "images/items/flute.png" in r_tracker_html.text
 
     r_mp4 = client.get("/keepawake.mp4")
     assert r_mp4.status_code == 200

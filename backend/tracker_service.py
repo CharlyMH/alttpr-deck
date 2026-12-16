@@ -398,6 +398,179 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
   }}
 }})();
 </script>
+<!-- ALTTPR Deck: Render pixel-art item icons on map locations tagged via right-click -->
+<style>
+  .alttpr-map-tag-wrap {{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    pointer-events: none;
+    z-index: 6;
+  }}
+  .alttpr-map-tag-wrap img {{
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);
+  }}
+  .alttpr-map-tag-wrap.multi img {{
+    width: 15px;
+    height: 15px;
+  }}
+  .dungeon .alttpr-map-tag-wrap {{
+    inset: auto -4px -4px auto;
+    background: rgba(12, 18, 24, 0.88);
+    border: 1px solid #ffd866;
+    border-radius: 5px;
+    padding: 1px 2px;
+  }}
+  .opened > .alttpr-map-tag-wrap {{
+    display: none;
+  }}
+</style>
+<script>
+(function() {{
+  var ICON_MAP = {{
+    "Flute": "images/items/flute.png",
+    "Flute (active)": "images/items/flute.png",
+    "Hammer": "images/items/hammer.png",
+    "Hookshot": "images/items/hookshot.png",
+    "Mushroom": "images/items/mushroom.png",
+    "Powder": "images/items/powder.png",
+    "Bombos": "images/items/bombos.png",
+    "Ether": "images/items/ether.png",
+    "Quake": "images/items/quake.png",
+    "Lamp": "images/items/lantern.png",
+    "Shovel": "images/items/shovel.png",
+    "Cape": "images/items/cape.png",
+    "Flippers": "images/items/flippers.png",
+    "Fire Rod": "images/items/firerod.png",
+    "Ice Rod": "images/items/icerod.png",
+    "Cane of Somaria": "images/items/somaria.png",
+    "Cane of Byrna": "images/items/byrna.png",
+    "Mirror": "images/items/mirror.png",
+    "Book of Mudora": "images/items/book.png",
+    "Moon Pearl": "images/items/moonpearl.png",
+    "Bug Net": "images/items/net.png",
+    "Blue Boomerang": "images/items/boomerang1.png",
+    "Red Boomerang": "images/items/boomerang2.png",
+    "Pegasus Boots": "images/items/boots.png",
+    "Half Magic": "images/items/magic.png",
+    "Quarter Magic": "images/items/magic.png",
+    "Bow": "images/items/bow2.png",
+    "Silver Arrows": "images/items/bow1.png",
+    "Bow And Silver Arrows": "images/items/bow3.png",
+    "Sword": "images/items/sword1.png",
+    "Shield": "images/items/shield1.png",
+    "Armor": "images/sprites/link_tunic2.png",
+    "Gloves": "images/items/glove1.png",
+    "Bottle": "images/items/bottle1.png",
+    "Bottle (Red Potion)": "images/items/bottle2.png",
+    "Bottle (Green Potion)": "images/items/bottle3.png",
+    "Bottle (Blue Potion)": "images/items/bottle4.png",
+    "Bottle (Bee)": "images/items/bottle5.png",
+    "Bottle (Gold Bee)": "images/items/bottle6.png",
+    "Bottle (Fairy)": "images/items/bottle7.png",
+    "3 Bombs": "images/items/bomb.png",
+    "10 Bombs": "images/items/bomb.png",
+    "Heart Container": "images/items/heartcontainer.png",
+    "Sanctuary Heart": "images/items/heartcontainer.png",
+    "TT Bomb Floor": "images/dungeons/bombablefloor1.png"
+  }};
+
+  function iconForName(rawName) {{
+    var name = (rawName || "").trim();
+    if (!name) return null;
+    if (ICON_MAP[name]) return ICON_MAP[name];
+    if (name.indexOf("Bottle") === 0) return "images/items/bottle1.png";
+    if (name.indexOf("Big Key") !== -1) return "images/dungeons/bigkey.png";
+    if (name.indexOf("Key") !== -1) return "images/dungeons/smallkeyfull.png";
+    return null;
+  }}
+
+  function renderTagOverlay(el, content, isOpened) {{
+    if (!el) return;
+    var show = !isOpened && Boolean(content && content.trim());
+    var sig = show ? content.trim() : "";
+    if (el.dataset.alttprTagSig === sig) return;
+    el.dataset.alttprTagSig = sig;
+
+    var old = el.querySelector(".alttpr-map-tag-wrap");
+    if (old) old.remove();
+    if (!show) return;
+
+    var parts = sig.split(",");
+    var icons = [];
+    for (var i = 0; i < parts.length; i++) {{
+      var src = iconForName(parts[i]);
+      if (src) icons.push({{ src: src, name: parts[i].trim() }});
+    }}
+    if (!icons.length) return;
+
+    var wrap = document.createElement("span");
+    wrap.className = "alttpr-map-tag-wrap" + (icons.length > 1 ? " multi" : "");
+    var maxIcons = Math.min(icons.length, 3);
+    for (var j = 0; j < maxIcons; j++) {{
+      var img = document.createElement("img");
+      img.src = icons[j].src;
+      img.alt = icons[j].name;
+      wrap.appendChild(img);
+    }}
+    el.appendChild(wrap);
+  }}
+
+  function syncTaggedMapIcons() {{
+    if (window.spoilerLoaded) return;
+    if (Array.isArray(window.chests)) {{
+      for (var i = 0; i < window.chests.length; i++) {{
+        var c = window.chests[i];
+        if (!c) continue;
+        var el = document.getElementById("locationMap" + i);
+        if (el) renderTagOverlay(el, c.content || "", Boolean(c.is_opened));
+      }}
+    }}
+    if (Array.isArray(window.dungeons)) {{
+      for (var d = 0; d < window.dungeons.length; d++) {{
+        var dg = window.dungeons[d];
+        if (!dg) continue;
+        var del = document.getElementById("dungeon" + d);
+        if (del) renderTagOverlay(del, dg.content || "", Boolean(dg.is_beaten && window.items && window.items["chest" + d] === 0));
+      }}
+    }}
+  }}
+
+  function wrapFn(name) {{
+    var orig = window[name];
+    if (typeof orig !== "function" || orig._alttprWrapped) return;
+    var wrapped = function() {{
+      var res = orig.apply(this, arguments);
+      syncTaggedMapIcons();
+      return res;
+    }};
+    wrapped._alttprWrapped = true;
+    window[name] = wrapped;
+  }}
+
+  function installHooks() {{
+    wrapFn("toggle");
+    wrapFn("toggle_bomb_floor");
+    wrapFn("rightClickLocation");
+    wrapFn("rightClickDungeon");
+    wrapFn("toggle_chest");
+    syncTaggedMapIcons();
+  }}
+
+  window.addEventListener("load", installHooks);
+  setInterval(function() {{
+    installHooks();
+    syncTaggedMapIcons();
+  }}, 400);
+}})();
+</script>
 """
     if "</body>" in html and "alttpr-awake-btn" not in html:
         html = html.replace("</body>", keep_awake_snippet + "\n</body>", 1)
