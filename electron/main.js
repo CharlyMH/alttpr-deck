@@ -8,9 +8,11 @@ const path = require("path");
 const PROJECT_ROOT = path.resolve(__dirname, "..");
 const PORT = parseInt(process.env.ALTTPR_DECK_PORT || "8765", 10);
 const URL = `http://127.0.0.1:${PORT}/`;
+const IS_WIN = process.platform === "win32";
 const IN_GAMESCOPE = Boolean(
   process.env.GAMESCOPE_WAYLAND_DISPLAY ||
   process.env.SteamDeck === "1" ||
+  process.env.SteamTenfoot === "1" ||
   process.env.ALTTPR_DECK_FULLSCREEN === "1"
 );
 
@@ -33,13 +35,16 @@ function checkBackendUp() {
 async function ensureBackendRunning() {
   if (await checkBackendUp()) return;
 
-  const venvPython = path.join(PROJECT_ROOT, ".venv", "bin", "python3");
+  const venvPython = IS_WIN
+    ? path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe")
+    : path.join(PROJECT_ROOT, ".venv", "bin", "python3");
   const serverScript = path.join(PROJECT_ROOT, "run_server.py");
 
   backendProc = spawn(venvPython, [serverScript], {
     cwd: PROJECT_ROOT,
     env: { ...process.env, ALTTPR_DECK_PORT: String(PORT) },
     stdio: "inherit",
+    windowsHide: true,
   });
 
   for (let i = 0; i < 60; i++) {

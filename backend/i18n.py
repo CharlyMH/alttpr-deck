@@ -88,7 +88,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "val_sni_crashed": "The new SNI binary exited unexpectedly (exit {code}).",
         "val_sni_ok": "Compatible: SNI binary starts and responds to the USB2SNES WebSocket protocol.",
         "val_sni_no_response": "The new SNI binary did not respond to USB2SNES on the test port.",
-        "val_sni_no_asset": "Could not find a linux-amd64-notray.tar.xz asset in the latest SNI release.",
+        "val_sni_no_asset": "Could not find a compatible SNI release archive for this OS.",
         # Safe updater execution messages
         "upd_online_connect_err": "Could not connect to alttpr.com: {error}",
         "upd_online_blocked": (
@@ -193,7 +193,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "val_sni_crashed": "El nuevo binario de SNI se cerró inesperadamente (exit {code}).",
         "val_sni_ok": "Compatible: el binario SNI arranca y responde al protocolo USB2SNES WebSocket.",
         "val_sni_no_response": "El nuevo binario de SNI no respondió al protocolo USB2SNES en el puerto de prueba.",
-        "val_sni_no_asset": "No se encontró el binario linux-amd64-notray.tar.xz en la última release de SNI.",
+        "val_sni_no_asset": "No se encontró un paquete compatible de SNI para este sistema operativo en la última release.",
         # Safe updater execution messages
         "upd_online_connect_err": "No se pudo conectar con alttpr.com: {error}",
         "upd_online_blocked": (

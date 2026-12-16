@@ -7,6 +7,7 @@ import json
 import os
 import socket
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -17,16 +18,20 @@ from .i18n import tr
 
 
 def find_sni_binary(paths: AppPaths) -> Path | None:
-    """Locate the extracted SNI executable under vendor/sni."""
+    """Locate the extracted SNI executable under vendor/sni (Linux/macOS or Windows)."""
     if not paths.sni_dir.exists():
         return None
-    for candidate in sorted(paths.sni_dir.rglob("sni")):
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate
-    for candidate in sorted(paths.sni_dir.rglob("sni")):
-        if candidate.is_file():
-            candidate.chmod(0o755)
-            return candidate
+    is_win = sys.platform.startswith("win")
+    target_names = ("sni.exe",) if is_win else ("sni",)
+    for name in target_names:
+        for candidate in sorted(paths.sni_dir.rglob(name)):
+            if candidate.is_file() and (is_win or os.access(candidate, os.X_OK)):
+                return candidate
+        for candidate in sorted(paths.sni_dir.rglob(name)):
+            if candidate.is_file():
+                if not is_win:
+                    candidate.chmod(0o755)
+                return candidate
     return None
 
 
@@ -76,6 +81,9 @@ class SniService:
 
         env = os.environ.copy()
         env["XDG_CONFIG_HOME"] = str(xdg_dir)
+        if sys.platform.startswith("win"):
+            env["LOCALAPPDATA"] = str(xdg_dir)
+            env["APPDATA"] = str(xdg_dir)
         listen_addrs = [f"0.0.0.0:{self._ws_port}"]
         if self._legacy_port and self._legacy_port != self._ws_port and not _port_open("127.0.0.1", self._legacy_port):
             listen_addrs.append(f"0.0.0.0:{self._legacy_port}")
@@ -86,14 +94,16 @@ class SniService:
 
         log_path = self.paths.data_dir / "sni_stdout.log"
         log_file = open(log_path, "ab")
+        popen_kwargs: dict[str, Any] = {
+            "env": env,
+            "stdout": log_file,
+            "stderr": subprocess.STDOUT,
+            "cwd": str(binary.parent),
+        }
+        if sys.platform.startswith("win") and hasattr(subprocess, "CREATE_NO_WINDOW"):
+            popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
         try:
-            self._proc = subprocess.Popen(
-                [str(binary)],
-                env=env,
-                stdout=log_file,
-                stderr=subprocess.STDOUT,
-                cwd=str(binary.parent),
-            )
+            self._proc = subprocess.Popen([str(binary)], **popen_kwargs)
             self._last_error = ""
         except Exception as exc:
             log_file.close()

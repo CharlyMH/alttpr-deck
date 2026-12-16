@@ -35,8 +35,9 @@ Generate seeds online via [alttpr.com](https://alttpr.com/) or **100% offline** 
 
 ## Requirements
 
-- **Steam Deck** (SteamOS) or x86_64 Linux PC.
-- **RetroArch** installed via Flatpak (e.g., **EmuDeck** or Discover: `org.libretro.RetroArch`) or native Linux package.
+- **Steam Deck** (SteamOS), **x86_64 Linux**, or **Windows 10/11 x64** *(Beta — see note below)*.
+- **Python 3.11+** (preinstalled on SteamOS / most Linux distros; on Windows install from [python.org](https://www.python.org/downloads/) with *"Add Python to PATH"*).
+- **RetroArch** installed via Flatpak (e.g., **EmuDeck** or Discover: `org.libretro.RetroArch`), native Linux package, or Windows installer / Steam (`C:\RetroArch-Win64` or Steam RetroArch).
 - Your own legally obtained vanilla ***The Legend of Zelda: A Link to the Past* (Japan v1.0)** SNES ROM (`.sfc` or `.smc`, unheadered MD5 `03a63945398191337e896e5771f77173`).
   - *No copyrighted ROMs or game files are included in this repository.*
 
@@ -79,6 +80,23 @@ If you develop or customize ALTTPR Deck on another Linux machine:
    ```bash
    ./scripts/deploy.sh deck@<STEAM_DECK_IP>
    ```
+
+---
+
+## Installation on Windows (Beta)
+
+> **Beta notice:** Windows support (for Windows PCs and Windows handhelds like ROG Ally / Legion Go with Steam Big Picture) is currently in **Beta** — cross-platform paths, launchers, and Windows binary resolvers are verified by automated unit tests, but have **not yet been tested on real Windows hardware**. Bug reports and PRs are very welcome!
+
+1. Install **Python 3.11+** (checking *"Add Python to PATH"*) and **RetroArch** (Windows installer at `C:\RetroArch-Win64` or RetroArch on Steam).
+2. Clone the repository and run the Windows setup script in PowerShell:
+   ```powershell
+   git clone https://github.com/CharlyMH/alttpr-deck.git
+   cd alttpr-deck
+   powershell -ExecutionPolicy Bypass -File .\scripts\setup-windows.ps1
+   ```
+   This downloads Windows `SNI` (`sni.exe`), `ALTTPR Community Tracker`, `ALttPDoorRandomizer`, `bsnes_mercury_balanced_libretro.dll`, and prebuilt Windows `Electron` x64 (no Node.js required), creates `.venv`, and copies the SNES core into RetroArch if detected.
+3. Copy your vanilla **JP 1.0** base ROM into `data\base_rom\`.
+4. Launch ALTTPR Deck via `scripts\launch-alttpr-deck.bat` (or add `scripts\launch-alttpr-deck.bat` to Steam as a Non-Steam Game and re-run `setup-windows.ps1` to auto-install Steam Big Picture artwork).
 
 ---
 

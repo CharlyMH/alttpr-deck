@@ -260,12 +260,15 @@ async def validate_sni_staged_binary(
     staged_dir: Path, temp_root: Path, lang: str = "en"
 ) -> tuple[bool, str]:
     """Smoke-test a staged SNI binary on ephemeral ports using a real USB2SNES DeviceList query."""
-    candidates = [p for p in sorted(staged_dir.rglob("sni")) if p.is_file()]
+    is_win = sys.platform.startswith("win")
+    bin_name = "sni.exe" if is_win else "sni"
+    candidates = [p for p in sorted(staged_dir.rglob(bin_name)) if p.is_file()]
     if not candidates:
         return False, tr(lang, "val_sni_missing_bin")
 
     binary = candidates[0]
-    binary.chmod(0o755)
+    if not is_win:
+        binary.chmod(0o755)
 
     ws_port = _find_free_port()
     grpc_port = _find_free_port()
@@ -275,19 +278,25 @@ async def validate_sni_staged_binary(
 
     env = os.environ.copy()
     env["XDG_CONFIG_HOME"] = str(xdg_dir)
+    if is_win:
+        env["LOCALAPPDATA"] = str(xdg_dir)
+        env["APPDATA"] = str(xdg_dir)
     env["SNI_USB2SNES_LISTEN_ADDRS"] = f"127.0.0.1:{ws_port}"
     env["SNI_GRPC_LISTEN_PORT"] = str(grpc_port)
     env["SNI_GRPCWEB_LISTEN_PORT"] = str(grpcweb_port)
     env["SNI_FXPAKPRO_DISABLE"] = "1"
     env["SNI_RETROARCH_DISABLE"] = "0"
 
-    proc = subprocess.Popen(
-        [str(binary)],
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        cwd=str(binary.parent),
-    )
+    popen_kwargs: dict[str, Any] = {
+        "env": env,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "cwd": str(binary.parent),
+    }
+    if is_win and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+
+    proc = subprocess.Popen([str(binary)], **popen_kwargs)
     try:
         for _ in range(15):
             if proc.poll() is not None:
@@ -354,14 +363,20 @@ class SafeUpdaterService:
         r = await client.get(f"{GITHUB_API}/repos/{SNI_REPO}/releases/latest")
         r.raise_for_status()
         rel = r.json()
-        asset = next(
-            (
-                a
-                for a in rel.get("assets", [])
-                if "linux-amd64" in a["name"] and "notray" in a["name"] and a["name"].endswith(".tar.xz")
-            ),
-            None,
-        )
+        assets = rel.get("assets", [])
+        if sys.platform.startswith("win"):
+            asset = next(
+                (a for a in assets if "windows-amd64" in a["name"] and "notray" in a["name"] and a["name"].endswith(".zip")),
+                None,
+            ) or next(
+                (a for a in assets if "windows-amd64" in a["name"] and a["name"].endswith(".zip")),
+                None,
+            )
+        else:
+            asset = next(
+                (a for a in assets if "linux-amd64" in a["name"] and "notray" in a["name"] and a["name"].endswith(".tar.xz")),
+                None,
+            )
         if not asset:
             raise RuntimeError(tr(lang, "val_sni_no_asset"))
         return {
@@ -691,8 +706,12 @@ class SafeUpdaterService:
                             dl.raise_for_status()
                             staged_sni = staging_root / "sni"
                             staged_sni.mkdir(parents=True, exist_ok=True)
-                            with tarfile.open(fileobj=io.BytesIO(dl.content), mode="r:xz") as tf:
-                                tf.extractall(staged_sni)
+                            if rel["asset_name"].endswith(".zip"):
+                                with zipfile.ZipFile(io.BytesIO(dl.content)) as zf:
+                                    zf.extractall(staged_sni)
+                            else:
+                                with tarfile.open(fileobj=io.BytesIO(dl.content), mode="r:xz") as tf:
+                                    tf.extractall(staged_sni)
 
                             ok, reason = await validate_sni_staged_binary(staged_sni, staging_root, lang=lang)
                             if not ok:

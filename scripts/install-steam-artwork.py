@@ -8,6 +8,7 @@ shortcut AppID for ALTTPR Deck, then copies the Steam artwork files into
 
 from __future__ import annotations
 
+import os
 import shutil
 import struct
 import sys
@@ -95,6 +96,15 @@ def install_artwork_to_steam(artwork_dir: Path, home_dir: Path | None = None) ->
         home / ".steam" / "steam" / "userdata",
         home / ".steam" / "root" / "userdata",
     ]
+    if sys.platform.startswith("win") or home_dir is None:
+        pf86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+        pf = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+        candidates.extend(
+            [
+                Path(pf86) / "Steam" / "userdata",
+                Path(pf) / "Steam" / "userdata",
+            ]
+        )
 
     asset_map = {
         "{appid}p.png": artwork_dir / "capsule_vertical.png",

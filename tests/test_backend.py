@@ -604,3 +604,54 @@ def test_bootstrap_vendor_helpers(tmp_path: Path):
     extracted = out_dir / "bin" / "tool"
     assert extracted.exists()
     assert extracted.stat().st_mode & 0o111
+
+    # Cross-platform asset selection (Linux & Windows)
+    sample_assets = [
+        {"name": "sni-v0.0.103-linux-amd64-notray.tar.xz", "browser_download_url": "https://example/linux.tar.xz"},
+        {"name": "sni-v0.0.103-windows-amd64.zip", "browser_download_url": "https://example/win.zip"},
+    ]
+    assert mod.select_sni_asset(sample_assets, windows=False)["name"].endswith("linux-amd64-notray.tar.xz")
+    assert mod.select_sni_asset(sample_assets, windows=True)["name"].endswith("windows-amd64.zip")
+
+    core_lin, url_lin = mod.get_snes_core_target(windows=False)
+    core_win, url_win = mod.get_snes_core_target(windows=True)
+    assert core_lin.endswith(".so") and "/linux/" in url_lin
+    assert core_win.endswith(".dll") and "/windows/" in url_win
+
+    elec_lin, eurl_lin = mod.get_electron_download_target("35.7.5", windows=False)
+    elec_win, eurl_win = mod.get_electron_download_target("35.7.5", windows=True)
+    assert elec_lin == "electron" and "linux-x64.zip" in eurl_lin
+    assert elec_win == "electron.exe" and "win32-x64.zip" in eurl_win
+
+
+def test_windows_platform_discovery(tmp_path: Path, monkeypatch):
+    """Verify SNI binary and RetroArch .dll core discovery on simulated Windows."""
+    import sys
+    from backend import retroarch_launcher, sni_service
+    from backend.config import AppSettings
+
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    paths = AppPaths(data_dir=tmp_path / "data")
+    paths.vendor_dir = tmp_path / "vendor"
+    paths.sni_dir = paths.vendor_dir / "sni"
+    (paths.sni_dir / "sni-win").mkdir(parents=True)
+    sni_exe = paths.sni_dir / "sni-win" / "sni.exe"
+    sni_exe.write_bytes(b"MZ")
+    assert sni_service.find_sni_binary(paths) == sni_exe
+
+    cores_dir = paths.vendor_dir / "cores"
+    cores_dir.mkdir(parents=True)
+    dll_core = cores_dir / "bsnes_mercury_balanced_libretro.dll"
+    dll_core.write_bytes(b"MZ")
+
+    fake_ra = tmp_path / "RetroArch-Win64" / "retroarch.exe"
+    fake_ra.parent.mkdir(parents=True)
+    fake_ra.write_bytes(b"MZ")
+    monkeypatch.setattr(retroarch_launcher, "_find_native_retroarch", lambda: str(fake_ra))
+
+    settings = AppSettings(retroarch_mode="flatpak")
+    env = retroarch_launcher.detect_retroarch_environment(settings, paths=paths)
+    assert env["mode"] == "native"
+    assert env["selected_core"] == str(dll_core)
+    assert any(c["name"].endswith(".dll") for c in env["available_cores"])

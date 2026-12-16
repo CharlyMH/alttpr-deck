@@ -34,8 +34,13 @@ USER_AGENT = "alttpr-deck-bootstrap"
 OFFLINE_REPO = "aerinon/ALttPDoorRandomizer"
 TRACKER_REPO = "bigdunka/alttptracker"
 SNI_REPO = "alttpo/sni"
-CORE_URL = "https://buildbot.libretro.com/nightly/linux/x86_64/latest/bsnes_mercury_balanced_libretro.so.zip"
+CORE_URL_LINUX = "https://buildbot.libretro.com/nightly/linux/x86_64/latest/bsnes_mercury_balanced_libretro.so.zip"
+CORE_URL_WINDOWS = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/bsnes_mercury_balanced_libretro.dll.zip"
 DEFAULT_ELECTRON_VERSION = "35.7.5"
+
+
+def is_windows() -> bool:
+    return sys.platform.startswith("win")
 
 
 def _http_get(url: str, timeout: int = 90) -> bytes:
@@ -70,7 +75,7 @@ def _extract_zip_preserving_mode(zip_bytes: bytes, dest_dir: Path) -> None:
                 continue
 
             target.parent.mkdir(parents=True, exist_ok=True)
-            if stat.S_ISLNK(unix_mode):
+            if not is_windows() and stat.S_ISLNK(unix_mode):
                 link_target = zf.read(info).decode("utf-8")
                 if target.exists() or target.is_symlink():
                     target.unlink()
@@ -78,7 +83,7 @@ def _extract_zip_preserving_mode(zip_bytes: bytes, dest_dir: Path) -> None:
             else:
                 with zf.open(info, "r") as src, open(target, "wb") as dst:
                     shutil.copyfileobj(src, dst)
-                if unix_mode:
+                if unix_mode and not is_windows():
                     os.chmod(target, stat.S_IMODE(unix_mode))
 
 
@@ -125,36 +130,51 @@ def read_pinned_electron_version(project_root: Path) -> str:
     return DEFAULT_ELECTRON_VERSION
 
 
+def select_sni_asset(assets: list[dict[str, Any]], windows: bool | None = None) -> dict[str, Any] | None:
+    """Pick the right SNI release archive for the current OS."""
+    use_win = is_windows() if windows is None else windows
+    if use_win:
+        return next(
+            (a for a in assets if "windows-amd64" in a["name"] and "notray" in a["name"] and a["name"].endswith(".zip")),
+            None,
+        ) or next(
+            (a for a in assets if "windows-amd64" in a["name"] and a["name"].endswith(".zip")),
+            None,
+        )
+    return next(
+        (a for a in assets if "linux-amd64" in a["name"] and "notray" in a["name"] and a["name"].endswith(".tar.xz")),
+        None,
+    )
+
+
 def bootstrap_sni(project_root: Path, force: bool = False) -> dict[str, Any] | None:
     sni_dir = project_root / "vendor" / "sni"
-    existing = [p for p in sni_dir.rglob("sni") if p.is_file()] if sni_dir.exists() else []
+    bin_name = "sni.exe" if is_windows() else "sni"
+    existing = [p for p in sni_dir.rglob(bin_name) if p.is_file()] if sni_dir.exists() else []
     if existing and not force:
         print(f"==> [SNI] Already present: {existing[0]}")
         return None
 
     print(f"==> [SNI] Fetching latest release from {SNI_REPO}...")
     rel = _http_get_json(f"{GITHUB_API}/repos/{SNI_REPO}/releases/latest")
-    asset = next(
-        (
-            a
-            for a in rel.get("assets", [])
-            if "linux-amd64" in a["name"] and "notray" in a["name"] and a["name"].endswith(".tar.xz")
-        ),
-        None,
-    )
+    asset = select_sni_asset(rel.get("assets", []))
     if not asset:
-        raise RuntimeError(f"Could not find linux-amd64-notray.tar.xz in {SNI_REPO} latest release.")
+        raise RuntimeError(f"Could not find a compatible SNI release archive in {SNI_REPO}.")
 
     raw = _http_get(asset["browser_download_url"], timeout=120)
     if sni_dir.exists():
         shutil.rmtree(sni_dir)
     sni_dir.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as tf:
-        tf.extractall(sni_dir)
+    if asset["name"].endswith(".zip"):
+        _extract_zip_preserving_mode(raw, sni_dir)
+    else:
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as tf:
+            tf.extractall(sni_dir)
 
-    for bin_path in sni_dir.rglob("sni"):
-        if bin_path.is_file():
-            bin_path.chmod(0o755)
+    if not is_windows():
+        for bin_path in sni_dir.rglob("sni"):
+            if bin_path.is_file():
+                bin_path.chmod(0o755)
 
     print(f"==> [SNI] Installed {rel['tag_name']} ({asset['name']})")
     return {"tag": rel["tag_name"], "updated_at": datetime.now(timezone.utc).isoformat()}
@@ -193,40 +213,58 @@ def bootstrap_offline(project_root: Path, force: bool = False) -> dict[str, Any]
     }
 
 
+def get_snes_core_target(windows: bool | None = None) -> tuple[str, str]:
+    use_win = is_windows() if windows is None else windows
+    if use_win:
+        return "bsnes_mercury_balanced_libretro.dll", CORE_URL_WINDOWS
+    return "bsnes_mercury_balanced_libretro.so", CORE_URL_LINUX
+
+
 def bootstrap_snes_core(project_root: Path, force: bool = False) -> None:
     core_dir = project_root / "vendor" / "cores"
-    core_file = core_dir / "bsnes_mercury_balanced_libretro.so"
+    core_name, core_url = get_snes_core_target()
+    core_file = core_dir / core_name
     if core_file.exists() and not force:
         print(f"==> [SNES Core] Already present: {core_file}")
         return
 
-    print("==> [SNES Core] Downloading bsnes_mercury_balanced_libretro.so from Libretro Buildbot...")
-    raw_zip = _http_get(CORE_URL, timeout=120)
+    print(f"==> [SNES Core] Downloading {core_name} from Libretro Buildbot...")
+    raw_zip = _http_get(core_url, timeout=120)
     core_dir.mkdir(parents=True, exist_ok=True)
     _extract_zip_preserving_mode(raw_zip, core_dir)
     if core_file.exists():
-        core_file.chmod(0o755)
+        if not is_windows():
+            core_file.chmod(0o755)
         print(f"==> [SNES Core] Installed {core_file}")
     else:
         print("==> [SNES Core] Warning: core file not found after extraction.", file=sys.stderr)
 
 
+def get_electron_download_target(version: str, windows: bool | None = None) -> tuple[str, str]:
+    use_win = is_windows() if windows is None else windows
+    if use_win:
+        return "electron.exe", f"https://github.com/electron/electron/releases/download/v{version}/electron-v{version}-win32-x64.zip"
+    return "electron", f"https://github.com/electron/electron/releases/download/v{version}/electron-v{version}-linux-x64.zip"
+
+
 def bootstrap_electron(project_root: Path, force: bool = False) -> None:
     dist_dir = project_root / "electron" / "node_modules" / "electron" / "dist"
-    electron_bin = dist_dir / "electron"
+    ver = read_pinned_electron_version(project_root)
+    bin_name, url = get_electron_download_target(ver)
+    electron_bin = dist_dir / bin_name
     if electron_bin.exists() and not force:
-        electron_bin.chmod(0o755)
+        if not is_windows():
+            electron_bin.chmod(0o755)
         print(f"==> [Electron] Already present: {electron_bin}")
         return
 
-    ver = read_pinned_electron_version(project_root)
-    url = f"https://github.com/electron/electron/releases/download/v{ver}/electron-v{ver}-linux-x64.zip"
-    print(f"==> [Electron] Downloading Electron v{ver} (Linux x64)...")
+    platform_label = "Windows x64" if is_windows() else "Linux x64"
+    print(f"==> [Electron] Downloading Electron v{ver} ({platform_label})...")
     raw_zip = _http_get(url, timeout=180)
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
     _extract_zip_preserving_mode(raw_zip, dist_dir)
-    if electron_bin.exists():
+    if electron_bin.exists() and not is_windows():
         electron_bin.chmod(0o755)
     print(f"==> [Electron] Installed v{ver} at {electron_bin}")
 
