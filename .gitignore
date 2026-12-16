@@ -1,0 +1,24 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local runtime data, logs, generated seeds & user settings
+data/
+
+# Never commit SNES ROMs or patched ROMs
+*.sfc
+*.smc
+*.zspr
+
+# Node / Electron dependencies
+electron/node_modules/
+
+# Third-party vendored binaries & upstream repos (kept locally for deploy.sh)
+vendor/
+
+# OS / editor artifacts
+.DS_Store
+*.swp
+*~

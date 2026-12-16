@@ -1,0 +1,12 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+httpx>=0.28.0
+pyz3r>=5.2.0
+qrcode>=8.0
+pydantic>=2.9.0
+pytest>=8.3.0
+python-bps-continued>=1.0.2
+aenum>=3.1.15
+fast-enum>=1.1.0
+colorama>=0.4.6
+aioconsole>=0.8.1

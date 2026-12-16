@@ -1,0 +1,12 @@
+{
+  "name": "alttpr-deck-shell",
+  "version": "1.0.0",
+  "description": "Lightweight Electron shell for ALTTPR Deck on Steam Deck Gaming Mode",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^35.0.0"
+  }
+}

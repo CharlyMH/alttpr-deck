@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALTTPR Deck</title>
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header & Tab Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo-img" src="/icon.png" alt="" aria-hidden="true" />
+        <div>
+          <h1 class="brand-title">ALTTPR DECK</h1>
+          <div class="brand-sub" id="status-summary" data-i18n="status.connecting">Connecting to backend...</div>
+        </div>
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="Main sections" data-i18n-aria="nav.aria_label">
+        <span class="bumper-hint">L1</span>
+        <button class="tab-btn active" data-tab="play" role="tab" data-i18n="tab.play">Play</button>
+        <button class="tab-btn" data-tab="options" role="tab" data-i18n="tab.options">Options</button>
+        <button class="tab-btn" data-tab="cosmetics" role="tab" data-i18n="tab.cosmetics">Cosmetics</button>
+        <button class="tab-btn" data-tab="history" role="tab" data-i18n="tab.history">History</button>
+        <button class="tab-btn" data-tab="tracker" role="tab" data-i18n="tab.tracker">Tracker QR</button>
+        <button class="tab-btn" data-tab="settings" role="tab" data-i18n="tab.settings">Settings</button>
+        <span class="bumper-hint">R1</span>
+      </nav>
+
+      <div class="status-pills" id="status-pills">
+        <span class="pill pill-muted" id="pill-net" data-i18n="pill.net">Net</span>
+        <span class="pill pill-muted" id="pill-rom" data-i18n="pill.rom">ROM</span>
+        <span class="pill pill-muted" id="pill-sni" data-i18n="pill.sni">SNI</span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="viewport" id="viewport">
+      <!-- TAB 1: PLAY / PRESETS -->
+      <section class="tab-panel active" id="tab-play">
+        <div class="hero-strip">
+          <div class="hero-left">
+            <div class="hero-kicker"><span data-i18n="play.active_preset">Active preset:</span> <strong id="active-preset-label">Open (Classic)</strong></div>
+            <div class="hero-desc" id="active-preset-desc">
+              Open world, 7 crystals, randomized swords, tournament standard.
+            </div>
+            <div class="hero-badges" id="active-summary-badges"></div>
+          </div>
+          <div class="hero-actions" data-nav-zone="rows">
+            <div class="hero-cyclers-row" data-nav-row>
+              <div class="mode-cycler focusable" data-focus-id="play:mode" data-action="cycle-gen-mode" tabindex="0">
+                <span class="opt-label" data-i18n="play.engine">Engine</span>
+                <span class="opt-value" id="gen-mode-value">◀ Auto (Online → Offline) ▶</span>
+              </div>
+              <div class="mode-cycler focusable" data-focus-id="play:count" data-action="cycle-batch-count" tabindex="0">
+                <span class="opt-label" data-i18n="play.count">Count</span>
+                <span class="opt-value" id="batch-count-value">◀ 1 seed ▶</span>
+              </div>
+            </div>
+            <div class="btn-row" data-nav-row>
+              <button class="btn btn-primary focusable" id="btn-gen-play" data-focus-id="play:gen-play" data-action="generate-and-play">
+                ▶ Generate &amp; Play
+              </button>
+              <button class="btn btn-secondary focusable" id="btn-gen-only" data-focus-id="play:gen-only" data-action="generate-only">
+                Generate ROM
+              </button>
+            </div>
+            <div class="btn-row" data-nav-row>
+              <button class="btn btn-ghost focusable" id="btn-daily" data-focus-id="play:daily" data-action="generate-daily" data-i18n="play.daily">
+                ★ Today's Daily
+              </button>
+              <button class="btn btn-ghost focusable" id="btn-hash-modal" data-focus-id="play:hash" data-action="open-hash-modal" data-i18n="play.hash">
+                # Load Hash / URL
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-title" data-i18n="play.presets_title">Community &amp; Custom Presets</h2>
+        <div class="preset-grid" id="preset-grid" data-nav-zone="grid"></div>
+      </section>
+
+      <!-- TAB 2: ALL OPTIONS -->
+      <section class="tab-panel" id="tab-options">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title" data-i18n="opt.title">All ALTTPR Options</h2>
+            <p class="muted" data-i18n-html="opt.subtitle_html">Navigate with <strong>D-Pad</strong> · Change values with <strong>L2 / R2</strong> or <strong>A → ◀ ▶ → A</strong> · Press <strong>View</strong> for help.</p>
+          </div>
+          <div class="btn-row" data-nav-zone="rows">
+            <div class="btn-row" data-nav-row>
+              <button class="btn btn-sm focusable subtab-btn active" id="btn-opt-sub-standard" data-focus-id="opt:sub-standard" data-action="set-opt-subtab" data-value="standard" data-i18n="opt.sub_standard">⚙ Standard</button>
+              <button class="btn btn-sm focusable subtab-btn" id="btn-opt-sub-customizer" data-focus-id="opt:sub-customizer" data-action="set-opt-subtab" data-value="customizer">🛠 Customizer</button>
+              <button class="btn btn-secondary btn-sm focusable" data-focus-id="opt:save-preset" data-action="open-save-preset-modal" data-i18n="opt.save_preset">Save Preset</button>
+              <button class="btn btn-ghost btn-sm focusable" data-focus-id="opt:customizer" data-action="open-customizer-modal" data-i18n="opt.json_btn">JSON</button>
+              <button class="btn btn-primary btn-sm focusable" data-focus-id="opt:gen-play" data-action="generate-and-play" data-i18n="play.gen_play">▶ Generate &amp; Play</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="customizer-banner" class="banner hidden" data-nav-zone="rows">
+          <div data-nav-row style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+            <span data-i18n-html="opt.customizer_banner_html">Imported <strong>Customizer JSON</strong> mode is active (overrides standard options).</span>
+            <button class="btn btn-danger btn-sm focusable" data-focus-id="opt:clear-customizer" data-action="clear-customizer" data-i18n="opt.clear_json">Clear JSON</button>
+          </div>
+        </div>
+
+        <!-- Sub-view A: Standard Randomizer Options -->
+        <div id="opt-view-standard">
+          <div class="options-columns" id="options-container" data-nav-zone="columns"></div>
+        </div>
+
+        <!-- Sub-view B: Native ALTTPR Customizer (https://alttpr.com/en/customizer) -->
+        <div id="opt-view-customizer" class="hidden">
+          <div class="card sprite-browser-bar" data-nav-zone="rows">
+            <div class="sprite-filters-row" data-nav-row>
+              <button class="btn btn-sm focusable" id="btn-cust-toggle" data-focus-id="cust:toggle-enabled" data-action="toggle-customizer-enabled">
+                Customizer: OFF
+              </button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn active" data-focus-id="cust:sec-rules" data-action="set-cust-section" data-value="rules" data-i18n="cust.sec_rules">Rules &amp; ROM</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="cust:sec-glitches" data-action="set-cust-section" data-value="glitches" data-i18n="cust.sec_glitches">Glitches (15)</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="cust:sec-eq" data-action="set-cust-section" data-value="eq" data-i18n="cust.sec_eq">Starting Equipment</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="cust:sec-pool" data-action="set-cust-section" data-value="pool" data-i18n="cust.sec_pool">Item Pool</button>
+              <button class="btn btn-sm btn-danger focusable" data-focus-id="cust:reset" data-action="reset-customizer" data-i18n="cust.reset">Reset</button>
+            </div>
+          </div>
+          <div class="options-columns" id="customizer-section-container" data-nav-zone="columns"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COSMETICS -->
+      <section class="tab-panel" id="tab-cosmetics">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title" data-i18n="cos.title">Cosmetics, Favorites (★) &amp; Random (🎲)</h2>
+            <p class="muted" data-i18n-html="cos.subtitle_html">Configure ROM cosmetics and randomization, or star your favorite sprites in the Sprites view (<strong>View</strong> toggles ★).</p>
+          </div>
+          <div class="btn-row" data-nav-zone="rows">
+            <div class="btn-row" data-nav-row>
+              <button class="btn btn-sm focusable subtab-btn active" id="btn-cos-sub-settings" data-focus-id="cos:sub-settings" data-action="set-cos-subtab" data-value="settings" data-i18n="cos.sub_settings">
+                ⚙ Settings &amp; Random
+              </button>
+              <button class="btn btn-sm focusable subtab-btn" id="btn-cos-sub-sprites" data-focus-id="cos:sub-sprites" data-action="set-cos-subtab" data-value="sprites">
+                <span data-i18n="cos.sub_sprites_prefix">🧝 Sprites</span> (<span id="selected-sprite-name">Link</span> · <span id="fav-sprites-count">1</span>★)
+              </button>
+              <button class="btn btn-primary btn-sm focusable" data-focus-id="cos:save-defaults" data-action="save-default-cosmetics" data-i18n="cos.save_defaults">
+                Save Defaults
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-view A: Settings & Randomization (2 explicit columns) -->
+        <div id="cos-view-settings" class="settings-grid" data-nav-zone="columns">
+          <div class="card" data-nav-col>
+            <h3 class="card-title" data-i18n="cos.base_card">Base ROM Cosmetics</h3>
+            <div id="cosmetics-controls" class="option-list"></div>
+          </div>
+
+          <div class="card" data-nav-col>
+            <h3 class="card-title" data-i18n="cos.rand_card">🎲 Randomization &amp; ★ Favorites</h3>
+            <div id="cosmetics-random-controls" class="option-list"></div>
+
+            <div class="fav-chips-section">
+              <div class="fav-group">
+                <div class="fav-group-label" data-i18n="cos.fav_colors">★ Favorite Heart Colors</div>
+                <div class="chip-row" id="fav-heart-colors" data-nav-row></div>
+              </div>
+              <div class="fav-group">
+                <div class="fav-group-label" data-i18n="cos.fav_speeds">★ Favorite Heart Beep Speeds</div>
+                <div class="chip-row" id="fav-heart-speeds" data-nav-row></div>
+              </div>
+              <div class="fav-group">
+                <div class="fav-group-label" data-i18n="cos.fav_menus">★ Favorite Menu Speeds</div>
+                <div class="chip-row" id="fav-menu-speeds" data-nav-row></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-view B: Full-width Sprite Browser -->
+        <div id="cos-view-sprites" class="hidden">
+          <div class="card sprite-browser-bar" data-nav-zone="rows">
+            <div class="sprite-filters-row" data-nav-row>
+              <button class="btn btn-sm btn-ghost focusable" id="btn-toggle-fav-sprites" data-focus-id="spr:fav-filter" data-action="toggle-fav-sprites-filter">
+                ★ Favorites Only
+              </button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn active" data-focus-id="spr:letter-all" data-action="set-sprite-letter" data-value="all" data-i18n="cos.letter_all">All</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="spr:letter-A-F" data-action="set-sprite-letter" data-value="A-F">A–F</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="spr:letter-G-L" data-action="set-sprite-letter" data-value="G-L">G–L</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="spr:letter-M-R" data-action="set-sprite-letter" data-value="M-R">M–R</button>
+              <button class="btn btn-sm btn-ghost focusable letter-btn" data-focus-id="spr:letter-S-Z" data-action="set-sprite-letter" data-value="S-Z">S–Z</button>
+              <input
+                type="text"
+                id="sprite-search"
+                data-focus-id="spr:search"
+                class="text-input focusable"
+                placeholder="Search sprite (Samus, Zelda...)"
+                data-i18n-placeholder="cos.sprite_search_ph"
+              />
+            </div>
+          </div>
+          <div class="sprite-grid sprite-grid-full" id="sprite-grid" data-nav-zone="grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY -->
+      <section class="tab-panel" id="tab-history">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title" data-i18n="hist.title">Seed History</h2>
+            <p class="muted" data-i18n="hist.subtitle">Re-launch any generated seed or open its Tracker QR and Spoiler Log.</p>
+          </div>
+          <div data-nav-zone="rows">
+            <div data-nav-row>
+              <button class="btn btn-ghost focusable" data-focus-id="hist:refresh" data-action="refresh-history" data-i18n="hist.refresh">Refresh</button>
+            </div>
+          </div>
+        </div>
+        <div id="history-list" class="history-list" data-nav-zone="rows" data-nav-enter="first"></div>
+      </section>
+
+      <!-- TAB 5: TRACKER & QR -->
+      <section class="tab-panel" id="tab-tracker">
+        <div class="tracker-layout" data-nav-zone="columns">
+          <div class="card qr-card" data-nav-col>
+            <h2 class="section-title" data-i18n="trk.qr_title">Scan with Phone or Open on PC</h2>
+            <div class="btn-row qr-layout-buttons" data-nav-row>
+              <button class="btn btn-sm focusable qr-mode-btn active" data-focus-id="trk:layout-V" data-action="set-qr-layout" data-value="V" data-i18n="trk.layout_v">Mobile (Vertical)</button>
+              <button class="btn btn-sm focusable qr-mode-btn" data-focus-id="trk:layout-C" data-action="set-qr-layout" data-value="C" data-i18n="trk.layout_c">Tablet (Compact)</button>
+              <button class="btn btn-sm focusable qr-mode-btn" data-focus-id="trk:layout-M" data-action="set-qr-layout" data-value="M" data-i18n="trk.layout_m">PC (Full Map)</button>
+              <button class="btn btn-sm focusable qr-mode-btn" data-focus-id="trk:layout-config" data-action="set-qr-layout" data-value="config" data-i18n="trk.layout_config">Configurator</button>
+            </div>
+            <div id="qr-svg-box" class="qr-box" data-i18n="trk.qr_loading">Loading QR...</div>
+            <div class="url-readout" id="tracker-selected-url">—</div>
+          </div>
+
+          <div class="tracker-info-col" data-nav-col>
+            <div class="card">
+              <h3 class="card-title" data-i18n="trk.sni_card_title">Auto-Tracker Bridge Status (SNI)</h3>
+              <div class="kv-list" id="sni-kv-list"></div>
+              <div class="btn-row" data-nav-row style="margin-top: 12px;">
+                <button class="btn btn-primary focusable" data-focus-id="trk:sni-start" data-action="sni-start" data-i18n="trk.sni_start">Start SNI</button>
+                <button class="btn btn-secondary focusable" data-focus-id="trk:sni-stop" data-action="sni-stop" data-i18n="trk.sni_stop">Stop SNI</button>
+                <button class="btn btn-ghost focusable" data-focus-id="trk:refresh" data-action="refresh-tracker" data-i18n="trk.refresh">Refresh Status</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title" data-i18n="trk.howto_title">How to use over local Wi-Fi</h3>
+              <ol class="steps-list">
+                <li data-i18n-html="trk.step1_html">Make sure your phone or PC is on the <strong>same Wi-Fi network</strong> as your Steam Deck.</li>
+                <li data-i18n-html="trk.step2_html">Launch your seed from <strong>Play</strong> or <strong>History</strong> (RetroArch starts with UDP <code>55355</code> enabled automatically).</li>
+                <li data-i18n-html="trk.step3_html">Scan the <strong>QR code</strong> with your phone or open the URL on your PC: the <strong>ALTTPR Community Tracker</strong> opens preconfigured for your seed and connected to SNI with no HTTPS blocks.</li>
+                <li data-i18n-html="trk.step4_html">Using <strong>PopTracker</strong> or <strong>EmoTracker</strong> on PC? Connect it to <code id="sni-ws-code">ws://...</code>.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SETTINGS -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title" data-i18n="set.title">Steam Deck &amp; RetroArch Settings</h2>
+            <p class="muted" data-i18n-html="set.subtitle_html">All user data is stored in <code>~/alttpr-deck/data</code> (persists across SteamOS updates).</p>
+          </div>
+          <div data-nav-zone="rows">
+            <div data-nav-row>
+              <button class="btn btn-primary focusable" data-focus-id="set:save" data-action="save-app-settings" data-i18n="set.save">Save Settings</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-grid" data-nav-zone="columns">
+          <div class="card" data-nav-col>
+            <h3 class="card-title" data-i18n="set.rom_card">Base ROM (JP 1.0)</h3>
+            <p class="muted" id="rom-status-detail" data-i18n="set.rom_checking">Checking base ROM...</p>
+            <label class="field-label" for="input-base-rom" data-i18n="set.rom_path_label">Base ROM path (.sfc / .smc)</label>
+            <div data-nav-row>
+              <input type="text" id="input-base-rom" data-focus-id="set:base-rom" class="text-input focusable" placeholder="/home/deck/alttpr-deck/data/base_rom/alttp_jp10.sfc" />
+            </div>
+            <div class="btn-row" data-nav-row style="margin-top: 10px;">
+              <button class="btn btn-secondary focusable" data-focus-id="set:validate-rom" data-action="validate-base-rom" data-i18n="set.validate_rom">Validate / Auto-detect</button>
+            </div>
+
+            <label class="field-label" for="input-roms-out" style="margin-top: 16px;" data-i18n="set.roms_out_label">Generated seeds output folder</label>
+            <div data-nav-row>
+              <input type="text" id="input-roms-out" data-focus-id="set:roms-out" class="text-input focusable" placeholder="/home/deck/Emulation/roms/snes/alttpr" />
+            </div>
+          </div>
+
+          <div class="card" data-nav-col>
+            <h3 class="card-title" data-i18n="set.ra_card">Language, RetroArch &amp; Network</h3>
+            <div id="settings-cyclers" class="option-list"></div>
+            <div class="kv-list" id="ra-cores-info" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="panel-header-row" style="margin-bottom: 10px;">
+            <div>
+              <h3 class="card-title" style="margin-bottom: 4px;" data-i18n="set.upd_title">Safe Updates (Engines, Tracker, SNI &amp; Sprites)</h3>
+              <p class="muted" data-i18n="set.upd_subtitle">Verifies compatibility in staging before installing anything. If an upstream breaking change is detected, the update is blocked and reported so nothing breaks.</p>
+            </div>
+            <div class="btn-row" data-nav-zone="rows">
+              <div class="btn-row" data-nav-row>
+                <button class="btn btn-secondary btn-sm focusable" data-focus-id="set:check-upd" data-action="check-updates" data-i18n="set.upd_check">Check</button>
+                <button class="btn btn-primary btn-sm focusable" data-focus-id="set:apply-upd" data-action="apply-updates" data-i18n="set.upd_apply">Update All (Safe)</button>
+              </div>
+            </div>
+          </div>
+          <div id="updates-status-list" class="updates-grid" data-nav-zone="grid">
+            <div class="muted" data-i18n-html="set.upd_idle_html">Press <strong>Check</strong> or <strong>Update All (Safe)</strong> while on Wi-Fi to inspect component versions.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Gamepad Controls Bar -->
+    <footer class="bottombar">
+      <div class="hint-group" id="bottom-hints">
+        <span class="btn-chip">L1/R1</span> Tab
+        <span class="btn-chip">D-Pad</span> Move
+        <span class="btn-chip">L2/R2</span> Change value
+        <span class="btn-chip chip-a">A</span> Edit / Confirm
+        <span class="btn-chip chip-x">X</span> Generate &amp; Play
+        <span class="btn-chip chip-y">Y</span> QR Tracker
+        <span class="btn-chip">View</span> Help / ★ Fav
+        <span class="btn-chip chip-b">B</span> Back
+      </div>
+      <div class="gamepad-indicator" id="gamepad-indicator" data-i18n="gp.ready">Controller / Keyboard ready</div>
+    </footer>
+  </div>
+
+  <!-- Reusable Modal Overlay -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-header" data-nav-zone="rows">
+        <h3 id="modal-title">Modal</h3>
+        <div data-nav-row>
+          <button class="btn btn-ghost btn-sm focusable" data-focus-id="modal:close-top" data-action="close-modal" data-i18n="common.close_b">Close (B)</button>
+        </div>
+      </div>
+      <div id="modal-body" class="modal-body" data-nav-zone="rows"></div>
+      <div id="modal-footer" class="modal-footer" data-nav-zone="rows"></div>
+    </div>
+  </div>
+
+  <!-- Busy Overlay & Toast -->
+  <div id="busy-overlay" class="busy-overlay hidden">
+    <div class="busy-box">
+      <div class="spinner"></div>
+      <div id="busy-text" data-i18n="busy.generating">Generating seed...</div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
