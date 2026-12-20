@@ -169,7 +169,7 @@ def detect_retroarch_environment(settings: AppSettings, paths: AppPaths | None =
 
 
 def write_network_append_config(paths: AppPaths, udp_port: int = 55355) -> Path:
-    """Create a minimal RetroArch --appendconfig enabling UDP network commands for SNI."""
+    """Create a minimal RetroArch --appendconfig enabling SNI UDP and disabling auto savestates."""
     paths.ensure_dirs()
     # Place inside Flatpak RetroArch config dir on Linux when it exists so Flatpak can always read it
     flatpak_cfg_dir = Path.home() / ".var" / "app" / FLATPAK_RETROARCH_ID / "config" / "retroarch"
@@ -179,7 +179,10 @@ def write_network_append_config(paths: AppPaths, udp_port: int = 55355) -> Path:
         cfg_path = paths.tmp_dir / "alttpr_deck_netcmd.cfg"
 
     cfg_path.write_text(
-        f'network_cmd_enable = "true"\nnetwork_cmd_port = "{udp_port}"\n',
+        f'network_cmd_enable = "true"\n'
+        f'network_cmd_port = "{udp_port}"\n'
+        f'savestate_auto_load = "false"\n'
+        f'savestate_auto_save = "false"\n',
         encoding="utf-8",
     )
     return cfg_path

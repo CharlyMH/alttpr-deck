@@ -668,6 +668,13 @@ def test_windows_platform_discovery(tmp_path: Path, monkeypatch):
     assert env["selected_core"] == str(dll_core)
     assert any(c["name"].endswith(".dll") for c in env["available_cores"])
 
+    cfg_path = retroarch_launcher.write_network_append_config(paths, udp_port=55355)
+    cfg_text = cfg_path.read_text(encoding="utf-8")
+    assert 'network_cmd_enable = "true"' in cfg_text
+    assert 'network_cmd_port = "55355"' in cfg_text
+    assert 'savestate_auto_load = "false"' in cfg_text
+    assert 'savestate_auto_save = "false"' in cfg_text
+
 
 def test_dungeon_interior_catalog_integrity():
     """Verify all 13 dungeons, 123 chests, unique SRAM flags, and parity with autot.js."""
