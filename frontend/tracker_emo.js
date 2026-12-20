@@ -350,6 +350,11 @@
     } else if (appEl) {
       appEl.insertBefore(hudEl, appEl.firstChild);
     }
+    // Move #caption right after #map so it sits cleanly underneath the side-by-side maps
+    var capEl = document.getElementById("caption");
+    if (capEl && mapEl && mapEl.parentNode && capEl.parentNode === mapEl) {
+      mapEl.parentNode.insertBefore(capEl, mapEl.nextSibling);
+    }
   }
 
   function makeItemCell(imgSrc, isOn, title, onClick, badgeText, medTag) {
@@ -1382,6 +1387,23 @@
   function applyBodyModes() {
     document.body.classList.toggle("alttpr-emo-mode", emoMode);
     document.body.classList.toggle("alttpr-hide-red", hideRed);
+    var mapEl = document.getElementById("map");
+    if (mapEl && emoMode) {
+      mapEl.style.left = "";
+      mapEl.style.top = "";
+      mapEl.style.width = "";
+      mapEl.style.position = "";
+    }
+    var ml = document.getElementById("map_light");
+    var md = document.getElementById("map_dark");
+    if (emoMode) {
+      if (ml) ml.style.marginLeft = "";
+      if (md) md.style.marginLeft = "";
+    }
+    var ov = document.getElementById("trackingoverlay");
+    if (ov && emoMode) {
+      ov.style.pointerEvents = "auto";
+    }
     if (redBtn) {
       redBtn.textContent = hideRed ? (STR.redShow || "👁 Show red") : (STR.redHide || "👁 Hide red");
       redBtn.classList.toggle("active", !hideRed);
@@ -1680,6 +1702,9 @@
       viewBtn.addEventListener("click", function (ev) {
         ev.stopPropagation();
         emoMode = !emoMode;
+        if (!emoMode && typeof window.updateLayout === "function") {
+          try { window.updateLayout(); } catch (e) {}
+        }
         scheduleSave();
         renderAll();
       });

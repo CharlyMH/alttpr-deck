@@ -314,13 +314,14 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     tracker_path = paths.tracker_dir / "tracker.html"
     html = tracker_path.read_text(encoding="utf-8", errors="replace")
 
-    head_snippet = (
+    viewport_snippet = (
         '<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">\n'
         "<style>html, body { touch-action: manipulation; }</style>\n"
-        '<link rel="stylesheet" type="text/css" href="alttpr-emo.css">\n'
     )
-    if "<head>" in html and "alttpr-emo.css" not in html:
-        html = html.replace("<head>", "<head>\n" + head_snippet, 1)
+    if "<head>" in html and 'name="viewport"' not in html:
+        html = html.replace("<head>", "<head>\n" + viewport_snippet, 1)
+    if "</head>" in html and "alttpr-emo.css" not in html:
+        html = html.replace("</head>", '<link rel="stylesheet" type="text/css" href="alttpr-emo.css">\n</head>', 1)
 
     eff_lang = normalize_lang(lang)
     strings = {
