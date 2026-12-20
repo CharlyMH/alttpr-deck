@@ -375,6 +375,9 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
         "legendBossUnk": tr(eff_lang, "tracker_legend_boss_unk"),
         "roomDark": tr(eff_lang, "tracker_room_dark"),
         "roomZoomHint": tr(eff_lang, "tracker_room_zoom_hint"),
+        "dunKeyDrops": tr(eff_lang, "tracker_dun_keydrops"),
+        "keyDropPot": tr(eff_lang, "tracker_keydrop_pot"),
+        "keyDropEnemy": tr(eff_lang, "tracker_keydrop_enemy"),
     }
 
     dungeons_payload = [
@@ -389,6 +392,7 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
             "smallkey": d["smallkey"],
             "floors": d["floors"],
             "chests": d["chests"],
+            "keyDrops": d.get("keyDrops", []),
         }
         for d in DUNGEON_INTERIOR_DATA
     ]

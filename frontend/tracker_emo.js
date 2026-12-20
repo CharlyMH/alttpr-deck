@@ -198,6 +198,29 @@
     return fromSram;
   }
 
+  function dunKeyDropKey(dunId, idx) {
+    return dunId + ":kd:" + idx;
+  }
+
+  function isKeyDropCollected(dun, idx, sram) {
+    var kd = (dun.keyDrops || [])[idx];
+    if (!kd) return false;
+    var fromSram = sram ? ((sram[kd.off] & kd.mask) !== 0) : false;
+    var k = dunKeyDropKey(dun.id, idx);
+    if (manualDunChecks[k] === true) return true;
+    if (manualDunChecks[k] === false) return false;
+    return fromSram;
+  }
+
+  function countKeyDrops(dun, sram) {
+    var drops = dun.keyDrops || [];
+    var got = 0;
+    for (var i = 0; i < drops.length; i++) {
+      if (isKeyDropCollected(dun, i, sram)) got++;
+    }
+    return { got: got, total: drops.length };
+  }
+
   function countDungeon(dun, sram) {
     var opened = 0;
     for (var i = 0; i < dun.chests.length; i++) {
@@ -1049,12 +1072,19 @@
     var frag = document.createDocumentFragment();
     var floors = dun.floors || [];
 
-    // Map supertile -> chest indices
+    // Map supertile -> chest indices and keyDrop indices
     var byRoom = {};
     for (var i = 0; i < dun.chests.length; i++) {
       var st = dun.chests[i].off >> 1;
       if (!byRoom[st]) byRoom[st] = [];
       byRoom[st].push(i);
+    }
+    var kdByRoom = {};
+    var keyDrops = dun.keyDrops || [];
+    for (var ki = 0; ki < keyDrops.length; ki++) {
+      var kst = keyDrops[ki].off >> 1;
+      if (!kdByRoom[kst]) kdByRoom[kst] = [];
+      kdByRoom[kst].push(ki);
     }
 
     for (var f = 0; f < floors.length; f++) {
@@ -1074,16 +1104,25 @@
       for (var r = 0; r < fl.rooms.length; r++) {
         (function (rm) {
           var roomChests = byRoom[rm.st] || [];
+          var roomKeyDrops = kdByRoom[rm.st] || [];
           var col = rm.st % 16;
           var row = Math.floor(rm.st / 16);
           var bx = ((col * 128.5 + 0.5) / 1928) * 100;
           var by = ((row * 128.5 + 0.5) / 1928) * 100;
 
-          var allDone = roomChests.length > 0;
+          var allDone = (roomChests.length + roomKeyDrops.length) > 0;
           for (var ci = 0; ci < roomChests.length; ci++) {
             if (!isDunChestOpened(dun, roomChests[ci], sram)) {
               allDone = false;
               break;
+            }
+          }
+          if (allDone) {
+            for (var kci = 0; kci < roomKeyDrops.length; kci++) {
+              if (!isKeyDropCollected(dun, roomKeyDrops[kci], sram)) {
+                allDone = false;
+                break;
+              }
             }
           }
           var isHere = liveDungeonId === dun.id && currentRoomId === rm.st;
@@ -1137,6 +1176,26 @@
               pins.appendChild(pin);
             })(roomChests[p]);
           }
+          for (var kp = 0; kp < roomKeyDrops.length; kp++) {
+            (function (kdIdx) {
+              var kd = keyDrops[kdIdx];
+              var got = isKeyDropCollected(dun, kdIdx, sram);
+              var isPot = kd.kind === "pot";
+              var kpin = document.createElement("button");
+              kpin.type = "button";
+              kpin.className = "alttpr-room-pin " + (isPot ? "potkey" : "enemykey") + (got ? " opened" : "");
+              kpin.title = kd.name + " (" + (isPot ? (STR.keyDropPot || "Pot Key") : (STR.keyDropEnemy || "Enemy Key")) + ")";
+              kpin.textContent = got ? "✓" : (isPot ? "🏺" : "⚔");
+              kpin.addEventListener("click", function (ev) {
+                ev.stopPropagation();
+                var k = dunKeyDropKey(dun.id, kdIdx);
+                manualDunChecks[k] = !isKeyDropCollected(dun, kdIdx, getSram());
+                scheduleSave();
+                renderAll();
+              });
+              pins.appendChild(kpin);
+            })(roomKeyDrops[kp]);
+          }
           tile.appendChild(pins);
 
           var lbl = document.createElement("div");
@@ -1182,9 +1241,43 @@
     if (rendered === 0) {
       var empty = document.createElement("div");
       empty.className = "alttpr-dun-note";
-      empty.style.padding = "18px 8px";
+      empty.style.padding = "14px 8px";
       empty.textContent = STR.dunAllCleared || "All chests cleared!";
       list.appendChild(empty);
+    }
+
+    var keyDrops = dun.keyDrops || [];
+    if (keyDrops.length) {
+      var kdRows = [];
+      for (var k = 0; k < keyDrops.length; k++) {
+        (function (kdIdx) {
+          var kd = keyDrops[kdIdx];
+          var got = isKeyDropCollected(dun, kdIdx, sram);
+          if (remainingOnly && got) return;
+          var isPot = kd.kind === "pot";
+          var isHere = liveDungeonId === dun.id && currentRoomId === (kd.off >> 1);
+          var row = document.createElement("div");
+          row.className = "alttpr-dun-row" + (got ? " opened" : "") + (isHere ? " link-here" : "");
+          row.innerHTML =
+            '<span class="alttpr-dun-row-left"><span>' + (isPot ? "🏺" : "⚔") + '</span><span>' + kd.name + '</span></span>' +
+            '<span class="alttpr-dun-kind-tag ' + (isPot ? "pot" : "enemy") + '">' + (isPot ? (STR.keyDropPot || "Pot") : (STR.keyDropEnemy || "Enemy")) + '</span>' +
+            '<span class="alttpr-dun-check">' + (got ? "✓" : "○") + '</span>';
+          row.addEventListener("click", function () {
+            var kk = dunKeyDropKey(dun.id, kdIdx);
+            manualDunChecks[kk] = !isKeyDropCollected(dun, kdIdx, getSram());
+            scheduleSave();
+            renderAll();
+          });
+          kdRows.push(row);
+        })(k);
+      }
+      if (kdRows.length) {
+        var sub = document.createElement("div");
+        sub.className = "alttpr-dun-subhead";
+        sub.textContent = "🗝 " + (STR.dunKeyDrops || "Pot / Enemy Keys");
+        list.appendChild(sub);
+        for (var r = 0; r < kdRows.length; r++) list.appendChild(kdRows[r]);
+      }
     }
     return list;
   }
@@ -1222,11 +1315,13 @@
     var hasCompass = hasBit(sram, dun.compass);
     var hasBigKey = hasBit(sram, dun.bigkey);
     var keyCount = sram && typeof sram[dun.smallkey] === "number" ? sram[dun.smallkey] : 0;
+    var kdCnt = countKeyDrops(dun, sram);
     dunStatsEl.innerHTML =
       '<span class="alttpr-dun-badge ' + (hasMap ? "have" : "") + '">🗺 ' + (STR.dunMap || "Map") + '</span>' +
       '<span class="alttpr-dun-badge ' + (hasCompass ? "have" : "") + '">🧭 ' + (STR.dunCompass || "Compass") + '</span>' +
       '<span class="alttpr-dun-badge ' + (hasBigKey ? "have" : "") + '">🔑 ' + (STR.dunBigKey || "Big Key") + '</span>' +
       '<span class="alttpr-dun-badge ' + (keyCount > 0 ? "have" : "") + '">🗝 ' + (STR.dunKeys || "Keys") + ': ' + keyCount + '</span>' +
+      (kdCnt.total > 0 ? '<span class="alttpr-dun-badge ' + (kdCnt.got === kdCnt.total ? "have" : "") + '" title="' + (STR.dunKeyDrops || "Pot/Enemy Keys") + '">🏺⚔ ' + kdCnt.got + '/' + kdCnt.total + '</span>' : '') +
       '<span class="alttpr-dun-badge count">' + cnt.opened + ' / ' + cnt.total + '</span>';
 
     if (dunViewBtn) {
@@ -1333,6 +1428,28 @@
         });
         zoomChestsEl.appendChild(rowEl);
       })(i);
+    }
+    var roomKds = dun.keyDrops || [];
+    for (var ki = 0; ki < roomKds.length; ki++) {
+      if ((roomKds[ki].off >> 1) !== rm.st) continue;
+      (function (kdIdx) {
+        var kd = roomKds[kdIdx];
+        var got = isKeyDropCollected(dun, kdIdx, sram);
+        var isPot = kd.kind === "pot";
+        var rowEl = document.createElement("div");
+        rowEl.className = "alttpr-dun-row" + (got ? " opened" : "");
+        rowEl.innerHTML =
+          '<span class="alttpr-dun-row-left"><span>' + (got ? "✓" : (isPot ? "🏺" : "⚔")) + '</span><span>' + kd.name + '</span></span>' +
+          '<span class="alttpr-dun-kind-tag ' + (isPot ? "pot" : "enemy") + '">' + (isPot ? (STR.keyDropPot || "Pot") : (STR.keyDropEnemy || "Enemy")) + '</span>' +
+          '<span class="alttpr-dun-check">' + (got ? "✓" : "○") + '</span>';
+        rowEl.addEventListener("click", function () {
+          var kk = dunKeyDropKey(dun.id, kdIdx);
+          manualDunChecks[kk] = !isKeyDropCollected(dun, kdIdx, getSram());
+          scheduleSave();
+          renderAll();
+        });
+        zoomChestsEl.appendChild(rowEl);
+      })(ki);
     }
   }
 

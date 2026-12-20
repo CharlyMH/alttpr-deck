@@ -746,6 +746,22 @@ def test_dungeon_interior_catalog_integrity():
     for expected_dark in (0xBA, 0x99, 0x19, 0x6A, 0x0B, 0x92, 0x93, 0xB5, 0x32, 0x41, 0x42, 0x22, 0x21, 0xD0, 0xC0):
         assert expected_dark in dark_sts, f"Missing dark room 0x{expected_dark:02X}"
 
+    # Verify all 33 ALTTP pot keys & enemy key drops have unique live SRAM flags and map to floorplan rooms
+    total_kd = 0
+    seen_kd: set[tuple[int, int]] = set()
+    for d in DUNGEON_INTERIOR_DATA:
+        floor_sts = {r["st"] for fl in d["floors"] for r in fl["rooms"]}
+        for kd in d.get("keyDrops", []):
+            pair = (kd["off"], kd["mask"])
+            assert kd["mask"] == 0x04
+            assert kd["kind"] in ("pot", "enemy")
+            assert (kd["off"] >> 1) in floor_sts, f"KeyDrop room missing from floorplan in {d['id']}: {kd['name']}"
+            assert pair not in seen_pairs, f"KeyDrop collides with chest SRAM {pair}"
+            assert pair not in seen_kd, f"Duplicate KeyDrop SRAM {pair}"
+            seen_kd.add(pair)
+            total_kd += 1
+    assert total_kd == 33
+
     autot_path = AppPaths().tracker_dir / "js" / "autot.js"
     if autot_path.exists():
         autot_text = autot_path.read_text(encoding="utf-8")

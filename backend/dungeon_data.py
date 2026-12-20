@@ -47,6 +47,10 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x170, "mask": 0x10, "name": "Big Key Chest", "tag": "chest"},
             {"off": 0x191, "mask": 0x08, "name": "Boss (Armos Knights)", "tag": "boss"},
         ],
+        "keyDrops": [
+            {"off": 0x175, "mask": 0x04, "name": "Dark Square Pot Key", "kind": "pot"},
+            {"off": 0x133, "mask": 0x04, "name": "Dark Eyegore Key Drop", "kind": "enemy"},
+        ],
     },
     {
         "id": "DP",
@@ -72,11 +76,12 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             },
             {
                 "name": "Back",
-                "cols": 3,
+                "cols": 2,
                 "rooms": [
-                    {"st": 0x63, "gx": 0, "gy": 0, "label": "Back Entry", "role": "entry"},
-                    {"st": 0x43, "gx": 1, "gy": 0, "label": "Tiles"},
-                    {"st": 0x33, "gx": 2, "gy": 0, "label": "Boss"},
+                    {"st": 0x63, "gx": 0, "gy": 0, "label": "Tiles 1 (Entry)", "role": "entry"},
+                    {"st": 0x53, "gx": 1, "gy": 0, "label": "Beamos Hall"},
+                    {"st": 0x43, "gx": 0, "gy": 1, "label": "Tiles 2"},
+                    {"st": 0x33, "gx": 1, "gy": 1, "label": "Boss"},
                 ],
             },
         ],
@@ -87,6 +92,11 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x10A, "mask": 0x10, "name": "Compass Chest", "tag": "chest"},
             {"off": 0x0EA, "mask": 0x10, "name": "Big Key Chest", "tag": "chest"},
             {"off": 0x067, "mask": 0x08, "name": "Boss (Lanmolas)", "tag": "boss"},
+        ],
+        "keyDrops": [
+            {"off": 0x0C7, "mask": 0x04, "name": "Desert Tiles 1 Pot Key", "kind": "pot"},
+            {"off": 0x0A7, "mask": 0x04, "name": "Beamos Hall Pot Key", "kind": "pot"},
+            {"off": 0x087, "mask": 0x04, "name": "Desert Tiles 2 Pot Key", "kind": "pot"},
         ],
     },
     {
@@ -188,20 +198,22 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
                 "cols": 4,
                 "rooms": [
                     {"st": 0x34, "gx": 0, "gy": 0, "label": "West"},
-                    {"st": 0x35, "gx": 1, "gy": 0, "label": "Big Key"},
-                    {"st": 0x36, "gx": 2, "gy": 0, "label": "Big Chest"},
-                    {"st": 0x37, "gx": 3, "gy": 0, "label": "Map"},
-                    {"st": 0x46, "gx": 2, "gy": 1, "label": "Compass"},
+                    {"st": 0x35, "gx": 1, "gy": 0, "label": "Big Key / Pot"},
+                    {"st": 0x36, "gx": 2, "gy": 0, "label": "Hub / Big"},
+                    {"st": 0x37, "gx": 3, "gy": 0, "label": "Map / Pot"},
+                    {"st": 0x46, "gx": 1, "gy": 1, "label": "Compass"},
+                    {"st": 0x38, "gx": 2, "gy": 1, "label": "Pot Row"},
                     {"st": 0x28, "gx": 3, "gy": 1, "label": "Entrance"},
                 ],
             },
             {
                 "name": "Deep",
-                "cols": 3,
+                "cols": 4,
                 "rooms": [
                     {"st": 0x76, "gx": 0, "gy": 0, "label": "Flooded"},
                     {"st": 0x66, "gx": 1, "gy": 0, "label": "Waterfall"},
-                    {"st": 0x06, "gx": 2, "gy": 0, "label": "Boss"},
+                    {"st": 0x16, "gx": 2, "gy": 0, "label": "Waterway"},
+                    {"st": 0x06, "gx": 3, "gy": 0, "label": "Boss"},
                 ],
             },
         ],
@@ -217,6 +229,13 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x0CC, "mask": 0x10, "name": "Waterfall Room", "tag": "chest"},
             {"off": 0x00D, "mask": 0x08, "name": "Boss (Arrghus)", "tag": "boss"},
         ],
+        "keyDrops": [
+            {"off": 0x071, "mask": 0x04, "name": "Pot Row Pot Key", "kind": "pot"},
+            {"off": 0x06F, "mask": 0x04, "name": "Trench 1 Pot Key", "kind": "pot"},
+            {"off": 0x06D, "mask": 0x04, "name": "Hookshot Pot Key", "kind": "pot"},
+            {"off": 0x06B, "mask": 0x04, "name": "Trench 2 Pot Key", "kind": "pot"},
+            {"off": 0x02D, "mask": 0x04, "name": "Waterway Pot Key", "kind": "pot"},
+        ],
     },
     {
         "id": "SW",
@@ -231,14 +250,16 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "floors": [
             {
                 "name": "All",
-                "cols": 3,
+                "cols": 4,
                 "rooms": [
-                    {"st": 0x29, "gx": 2, "gy": 0, "label": "Boss"},
-                    {"st": 0x57, "gx": 0, "gy": 1, "label": "BK / Pot"},
-                    {"st": 0x58, "gx": 1, "gy": 1, "label": "Map / Big"},
-                    {"st": 0x59, "gx": 2, "gy": 1, "label": "Bridge"},
-                    {"st": 0x67, "gx": 0, "gy": 2, "label": "Compass"},
-                    {"st": 0x68, "gx": 1, "gy": 2, "label": "Pinball"},
+                    {"st": 0x39, "gx": 2, "gy": 0, "label": "Spike Corner"},
+                    {"st": 0x29, "gx": 3, "gy": 0, "label": "Boss"},
+                    {"st": 0x56, "gx": 0, "gy": 1, "label": "West Lobby"},
+                    {"st": 0x57, "gx": 1, "gy": 1, "label": "BK / Pot"},
+                    {"st": 0x58, "gx": 2, "gy": 1, "label": "Map / Big"},
+                    {"st": 0x59, "gx": 3, "gy": 1, "label": "Bridge"},
+                    {"st": 0x67, "gx": 1, "gy": 2, "label": "Compass"},
+                    {"st": 0x68, "gx": 2, "gy": 2, "label": "Pinball"},
                 ],
             }
         ],
@@ -251,6 +272,10 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x0B0, "mask": 0x10, "name": "Big Chest", "tag": "big"},
             {"off": 0x0B2, "mask": 0x10, "name": "Bridge Room", "tag": "chest"},
             {"off": 0x053, "mask": 0x08, "name": "Boss (Mothula)", "tag": "boss"},
+        ],
+        "keyDrops": [
+            {"off": 0x0AD, "mask": 0x04, "name": "West Lobby Pot Key", "kind": "pot"},
+            {"off": 0x073, "mask": 0x04, "name": "Spike Corner Key Drop", "kind": "enemy"},
         ],
     },
     {
@@ -281,7 +306,9 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
                     {"st": 0x44, "gx": 0, "gy": 0, "label": "Big Chest"},
                     {"st": 0x45, "gx": 1, "gy": 0, "label": "Blind's Cell"},
                     {"st": 0x65, "gx": 2, "gy": 0, "label": "Attic"},
-                    {"st": 0xAC, "gx": 1, "gy": 1, "label": "Boss"},
+                    {"st": 0xBC, "gx": 0, "gy": 1, "label": "Hallway Pot"},
+                    {"st": 0xAB, "gx": 1, "gy": 1, "label": "Spike Switch"},
+                    {"st": 0xAC, "gx": 2, "gy": 1, "label": "Boss"},
                 ],
             },
         ],
@@ -294,6 +321,10 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x08A, "mask": 0x10, "name": "Blind's Cell", "tag": "chest"},
             {"off": 0x088, "mask": 0x10, "name": "Big Chest", "tag": "big"},
             {"off": 0x159, "mask": 0x08, "name": "Boss (Blind)", "tag": "boss"},
+        ],
+        "keyDrops": [
+            {"off": 0x179, "mask": 0x04, "name": "Hallway Pot Key", "kind": "pot"},
+            {"off": 0x157, "mask": 0x04, "name": "Spike Switch Pot Key", "kind": "pot"},
         ],
     },
     {
@@ -311,19 +342,21 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
                 "name": "B1–B3",
                 "cols": 2,
                 "rooms": [
-                    {"st": 0x0E, "gx": 0, "gy": 0, "label": "Entrance", "role": "entry"},
+                    {"st": 0x0E, "gx": 0, "gy": 0, "label": "Entry / Jelly", "role": "entry"},
                     {"st": 0x1F, "gx": 1, "gy": 0, "label": "Big Key"},
                     {"st": 0x2E, "gx": 0, "gy": 1, "label": "Compass"},
-                    {"st": 0x3F, "gx": 1, "gy": 1, "label": "Map"},
+                    {"st": 0x3E, "gx": 1, "gy": 1, "label": "Conveyor"},
+                    {"st": 0x3F, "gx": 0, "gy": 2, "label": "Map / Hammer"},
                     {"st": 0x5F, "gx": 1, "gy": 2, "label": "Spike Room"},
                 ],
             },
             {
                 "name": "B4–B7",
-                "cols": 2,
+                "cols": 3,
                 "rooms": [
                     {"st": 0x7E, "gx": 0, "gy": 0, "label": "Freezor"},
                     {"st": 0x9E, "gx": 1, "gy": 0, "label": "Big Chest"},
+                    {"st": 0x9F, "gx": 2, "gy": 0, "label": "Many Pots"},
                     {"st": 0xAE, "gx": 0, "gy": 1, "label": "Iced T"},
                     {"st": 0xDE, "gx": 1, "gy": 1, "label": "Boss"},
                 ],
@@ -338,6 +371,12 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x15C, "mask": 0x10, "name": "Iced T Room", "tag": "chest"},
             {"off": 0x13C, "mask": 0x10, "name": "Big Chest", "tag": "big"},
             {"off": 0x1BD, "mask": 0x08, "name": "Boss (Kholdstare)", "tag": "boss"},
+        ],
+        "keyDrops": [
+            {"off": 0x01D, "mask": 0x04, "name": "Jelly Key Drop", "kind": "enemy"},
+            {"off": 0x07D, "mask": 0x04, "name": "Conveyor Key Drop", "kind": "enemy"},
+            {"off": 0x07F, "mask": 0x04, "name": "Hammer Block Key Drop", "kind": "enemy"},
+            {"off": 0x13F, "mask": 0x04, "name": "Many Pots Pot Key", "kind": "pot"},
         ],
     },
     {
@@ -358,9 +397,10 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
                     {"st": 0x90, "gx": 0, "gy": 0, "label": "Boss"},
                     {"st": 0x92, "gx": 1, "gy": 0, "label": "Tall Dark", "dark": True},
                     {"st": 0x93, "gx": 2, "gy": 0, "label": "Dark Shooters", "dark": True},
+                    {"st": 0xA1, "gx": 0, "gy": 1, "label": "Fishbone"},
                     {"st": 0xA2, "gx": 1, "gy": 1, "label": "Bridge"},
-                    {"st": 0xB3, "gx": 2, "gy": 1, "label": "Spike"},
-                    {"st": 0xC1, "gx": 0, "gy": 2, "label": "Compass"},
+                    {"st": 0xB3, "gx": 2, "gy": 1, "label": "Spike / Pot"},
+                    {"st": 0xC1, "gx": 0, "gy": 2, "label": "Compass / Key"},
                     {"st": 0xC2, "gx": 1, "gy": 2, "label": "Main Lobby"},
                     {"st": 0xC3, "gx": 2, "gy": 2, "label": "Map / Big"},
                     {"st": 0xD1, "gx": 0, "gy": 3, "label": "Big Key"},
@@ -378,6 +418,11 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x186, "mask": 0x10, "name": "Big Chest", "tag": "big"},
             {"off": 0x121, "mask": 0x08, "name": "Boss (Vitreous)", "tag": "boss"},
         ],
+        "keyDrops": [
+            {"off": 0x167, "mask": 0x04, "name": "Spikes Pot Key", "kind": "pot"},
+            {"off": 0x143, "mask": 0x04, "name": "Fishbone Pot Key", "kind": "pot"},
+            {"off": 0x183, "mask": 0x04, "name": "Conveyor Crystal Key Drop", "kind": "enemy"},
+        ],
     },
     {
         "id": "TR",
@@ -394,12 +439,13 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
                 "name": "1F–B1",
                 "cols": 3,
                 "rooms": [
-                    {"st": 0xB6, "gx": 0, "gy": 0, "label": "Chomps"},
+                    {"st": 0xB6, "gx": 0, "gy": 0, "label": "Chomps / Pokey 1"},
                     {"st": 0xB7, "gx": 1, "gy": 0, "label": "Roller"},
                     {"st": 0xD6, "gx": 2, "gy": 0, "label": "Entry/Comp"},
                     {"st": 0x24, "gx": 0, "gy": 1, "label": "Big Chest"},
                     {"st": 0x14, "gx": 1, "gy": 1, "label": "Big Key"},
-                    {"st": 0x04, "gx": 2, "gy": 1, "label": "Crystaroller"},
+                    {"st": 0x13, "gx": 2, "gy": 1, "label": "Pokey 2"},
+                    {"st": 0x04, "gx": 1, "gy": 2, "label": "Crystaroller"},
                 ],
             },
             {
@@ -426,6 +472,10 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x1AA, "mask": 0x80, "name": "Eye Bridge - Bottom Left", "tag": "chest"},
             {"off": 0x149, "mask": 0x08, "name": "Boss (Trinexx)", "tag": "boss"},
         ],
+        "keyDrops": [
+            {"off": 0x16D, "mask": 0x04, "name": "Pokey 1 Key Drop", "kind": "enemy"},
+            {"off": 0x027, "mask": 0x04, "name": "Pokey 2 Key Drop", "kind": "enemy"},
+        ],
     },
     {
         "id": "GT",
@@ -442,12 +492,13 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
                 "name": "B1–1F",
                 "cols": 3,
                 "rooms": [
-                    {"st": 0x7B, "gx": 0, "gy": 0, "label": "DM's (4)"},
+                    {"st": 0x7B, "gx": 0, "gy": 0, "label": "DM's / Star Pot"},
                     {"st": 0x7C, "gx": 1, "gy": 0, "label": "Rando (4)"},
                     {"st": 0x7D, "gx": 2, "gy": 0, "label": "Firesnake"},
-                    {"st": 0x8B, "gx": 0, "gy": 1, "label": "Map"},
+                    {"st": 0x8B, "gx": 0, "gy": 1, "label": "Map / Pot"},
                     {"st": 0x8C, "gx": 1, "gy": 1, "label": "Hope/Bob (5)"},
                     {"st": 0x8D, "gx": 2, "gy": 1, "label": "Tile Room"},
+                    {"st": 0x9B, "gx": 0, "gy": 2, "label": "Double Switch"},
                     {"st": 0x0C, "gx": 1, "gy": 2, "label": "Entrance", "role": "entry"},
                     {"st": 0x9D, "gx": 2, "gy": 2, "label": "Compass (4)"},
                 ],
@@ -490,6 +541,12 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x07A, "mask": 0x20, "name": "Mini Helmasaur - Right", "tag": "chest"},
             {"off": 0x07A, "mask": 0x40, "name": "Pre-Moldorm Chest", "tag": "chest"},
             {"off": 0x09A, "mask": 0x10, "name": "Validation Chest", "tag": "chest"},
+        ],
+        "keyDrops": [
+            {"off": 0x117, "mask": 0x04, "name": "Conveyor Cross Pot Key", "kind": "pot"},
+            {"off": 0x0F7, "mask": 0x04, "name": "Conveyor Star Pits Pot Key", "kind": "pot"},
+            {"off": 0x137, "mask": 0x04, "name": "Double Switch Pot Key", "kind": "pot"},
+            {"off": 0x07B, "mask": 0x04, "name": "Mini Helmasaur Key Drop", "kind": "enemy"},
         ],
     },
     {
@@ -537,6 +594,12 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
             {"off": 0x022, "mask": 0x40, "name": "Sewers - Secret Room Right", "tag": "chest"},
             {"off": 0x024, "mask": 0x10, "name": "Sanctuary", "tag": "chest"},
         ],
+        "keyDrops": [
+            {"off": 0x0E5, "mask": 0x04, "name": "Map Guard Key Drop", "kind": "enemy"},
+            {"off": 0x0E3, "mask": 0x04, "name": "Boomerang Guard Key Drop", "kind": "enemy"},
+            {"off": 0x101, "mask": 0x04, "name": "Big Key Guard Drop (Ball & Chain)", "kind": "enemy"},
+            {"off": 0x043, "mask": 0x04, "name": "Key Rat Key Drop", "kind": "enemy"},
+        ],
     },
     {
         "id": "CT",
@@ -551,11 +614,12 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "floors": [
             {
                 "name": "Tower",
-                "cols": 2,
+                "cols": 3,
                 "rooms": [
                     {"st": 0xE0, "gx": 0, "gy": 0, "label": "Foyer (03)"},
                     {"st": 0xD0, "gx": 1, "gy": 0, "label": "Dark Maze", "dark": True},
-                    {"st": 0xC0, "gx": 0, "gy": 1, "label": "Dark Pits", "dark": True},
+                    {"st": 0xC0, "gx": 2, "gy": 0, "label": "Dark Pits", "dark": True},
+                    {"st": 0xB0, "gx": 0, "gy": 1, "label": "Circle of Pots"},
                     {"st": 0x20, "gx": 1, "gy": 1, "label": "Agahnim", "role": "entry"},
                 ],
             }
@@ -563,6 +627,10 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "chests": [
             {"off": 0x1C0, "mask": 0x10, "name": "Room 03 (Foyer)", "tag": "chest"},
             {"off": 0x1A0, "mask": 0x10, "name": "Dark Maze", "tag": "chest"},
+        ],
+        "keyDrops": [
+            {"off": 0x181, "mask": 0x04, "name": "Dark Archer Key Drop", "kind": "enemy"},
+            {"off": 0x161, "mask": 0x04, "name": "Circle of Pots Key Drop", "kind": "enemy"},
         ],
     },
 ]

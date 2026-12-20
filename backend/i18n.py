@@ -92,6 +92,9 @@ MESSAGES: dict[str, dict[str, str]] = {
         "tracker_legend_boss_unk": "Unknown boss",
         "tracker_room_dark": "🌑 Dark room",
         "tracker_room_zoom_hint": "Tap any room to zoom in high-res · Tap chest pins to toggle",
+        "tracker_dun_keydrops": "Pot / Enemy Keys",
+        "tracker_keydrop_pot": "Hidden under pot",
+        "tracker_keydrop_enemy": "Enemy key drop",
         # Safe updater component names
         "upd_name_online": "alttpr.com Schema & Sprites",
         "upd_name_offline": "Offline Engine (ALttPDoorRandomizer)",
@@ -237,6 +240,9 @@ MESSAGES: dict[str, dict[str, str]] = {
         "tracker_legend_boss_unk": "Boss desconocido",
         "tracker_room_dark": "🌑 Sala oscura",
         "tracker_room_zoom_hint": "Toca una sala para ampliarla en alta resolución · Toca los pines para marcar",
+        "tracker_dun_keydrops": "Llaves ocultas / Enemigos",
+        "tracker_keydrop_pot": "Llave oculta en jarra",
+        "tracker_keydrop_enemy": "Llave de enemigo",
         # Safe updater component names
         "upd_name_online": "Esquema y Sprites de alttpr.com",
         "upd_name_offline": "Motor Offline (ALttPDoorRandomizer)",
