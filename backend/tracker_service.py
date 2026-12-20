@@ -253,6 +253,13 @@ def get_patched_autot_js(paths: AppPaths) -> str:
         'if (autotrackReconnectTimer === null) { autotrackReconnectTimer = setTimeout(function() { autotrackReconnectTimer = null; autotrackConnect(autotrackHost); }, 3000); }',
     )
 
+    # 2b. Track actual bomb count from SRAM 0x343 without turning items.bomb off in Dunka logic
+    #     (you can always get bombs in ALTTPR; our HUD highlights bomb spots in purple when at 0 bombs)
+    patched = patched.replace(
+        'if (changed(0x343)) // Bombs\n        setitem("bomb", data[0x343] > 0);',
+        'window.__alttprBombCount = data[0x343];\n    if (!items.bomb) setitem("bomb", true);',
+    )
+
     # 3. Expose live SRAM buffer + active dungeon ID ($7E040C) + active room ID ($7E00A0)
     old_track_tail = (
         "                autotrackDoTracking(data);\n"
@@ -364,6 +371,7 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
         "legendBlue": tr(eff_lang, "tracker_legend_blue"),
         "legendYellow": tr(eff_lang, "tracker_legend_yellow"),
         "legendOrange": tr(eff_lang, "tracker_legend_orange"),
+        "legendNoBombs": tr(eff_lang, "tracker_legend_nobombs"),
     }
 
     dungeons_payload = [

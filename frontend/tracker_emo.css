@@ -621,6 +621,7 @@ body.alttpr-emo-mode #alttpr-emo-hud {
 .emo-dot.blue { background: #2998ff; }
 .emo-dot.yellow { background: #ffe01b; }
 .emo-dot.orange { background: #ff8c00; }
+.emo-dot.purple { background: #c855ff; }
 .emo-sni-live {
   font-weight: 700;
   color: #88d8b0;
@@ -738,10 +739,17 @@ body.alttpr-emo-mode #map .partialavailable,
 body.alttpr-emo-mode #map .alttpr-emo-partial {
   background-color: #ff8c00 !important;
 }
-body.alttpr-emo-mode #map .unavailable {
+body.alttpr-emo-mode #map .alttpr-need-bombs {
+  background-color: #c855ff !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body.alttpr-emo-mode #map .unavailable,
+body.alttpr-emo-mode #map .alttpr-emo-locked {
   background-color: #e53935 !important;
 }
-body.alttpr-emo-mode.alttpr-hide-red #map .unavailable:not([data-alttpr-has-tag="1"]) {
+body.alttpr-emo-mode.alttpr-hide-red #map .unavailable:not([data-alttpr-has-tag="1"]):not(.alttpr-need-bombs),
+body.alttpr-emo-mode.alttpr-hide-red #map .alttpr-emo-locked:not([data-alttpr-has-tag="1"]) {
   opacity: 0 !important;
   pointer-events: none !important;
 }
@@ -1198,6 +1206,12 @@ body.alttpr-emo-mode #map .opened {
   background: rgba(20, 42, 34, 0.82);
   border-color: rgba(46, 204, 143, 0.6);
   color: #6ce8b2;
+}
+.alttpr-room-pin.locked {
+  background: rgba(92, 24, 30, 0.9);
+  border-color: #ff6b7a;
+  color: #ffd0d5;
+  opacity: 0.78;
 }
 .alttpr-room-lbl {
   position: relative;

@@ -122,6 +122,7 @@
 
   var emoMode = true;
   var hideRed = true;
+  var manualHasBombs = true;
   var tagMode = false;
   var dunOpen = false;
   var dunViewMode = "map"; // "map" | "list"
@@ -224,6 +225,83 @@
     return null;
   }
 
+  // ---------- Bomb Count Helper (Always logically accessible; 0 bombs -> Purple) ----------
+  function getActualBombCount() {
+    if (typeof window.__alttprBombCount === "number") return window.__alttprBombCount;
+    var sram = getSram();
+    if (sram && typeof sram[0x343] === "number") return sram[0x343];
+    return manualHasBombs ? 10 : 0;
+  }
+
+  function ensureLogicBombsEnabled() {
+    if (window.items && window.items.bomb !== true) {
+      window.items.bomb = true;
+      refreshDunkaLogic();
+    }
+  }
+
+  // ---------- Live SRAM Per-Chest Reachability (fixes false yellow in SW, DP, ToH, TT, SP, EP) ----------
+  function isDunChestReachableLive(dun, idx, sram) {
+    if (!sram || !dun || !window.items) return true;
+    var fl = window.flags || {};
+    if (fl.doorshuffle && fl.doorshuffle !== "N") return true;
+    var it = window.items;
+    var hasBK = hasBit(sram, dun.bigkey);
+    var hasFire = Boolean(it.lantern || it.firerod);
+    var hasSwordOrLess = (it.sword || 0) > 0 || fl.swordmode === "S";
+
+    switch (dun.id) {
+      case "SW":
+        // 0..4 front chests, 5 Big Chest (SW Big Key), 6 Bridge (Fire Rod), 7 Boss (Fire Rod + Sword/Swordless)
+        if (idx === 5) return hasBK;
+        if (idx === 6) return Boolean(it.firerod);
+        if (idx === 7) return Boolean(it.firerod && hasSwordOrLess);
+        return true;
+      case "DP":
+        // 0 Map, 1 Torch (Boots), 2 Big Chest (BK), 3 Compass, 4 BK Chest, 5 Boss (BK + Fire + Glove)
+        if (idx === 1) return Boolean(it.boots);
+        if (idx === 2) return hasBK;
+        if (idx === 5) return Boolean(hasBK && hasFire && (it.glove || 0) > 0);
+        return true;
+      case "ToH":
+        // 0 Cage, 1 Map, 2 BK Chest (Fire), 3 Compass (BK), 4 Big Chest (BK), 5 Boss (BK)
+        if (idx === 2) return hasFire;
+        if (idx >= 3) return hasBK;
+        return true;
+      case "TT":
+        // 0..3 Front, 4 Attic (BK), 5 Blind's Cell (BK), 6 Big Chest (BK + Hammer), 7 Boss (BK)
+        if (idx === 6) return Boolean(hasBK && it.hammer);
+        if (idx >= 4) return hasBK;
+        return true;
+      case "SP":
+        // 0 Entrance, 1 Map, 2 Big Chest (BK + Hammer), 3..5 Hammer, 6..9 Hammer + Hookshot
+        if (idx === 2) return Boolean(hasBK && it.hammer);
+        if (idx >= 6) return Boolean(it.hammer && it.hookshot);
+        if (idx >= 3) return Boolean(it.hammer);
+        return true;
+      case "EP":
+        // 0..2 Free, 3 Big Chest (BK), 4 BK Chest (Lamp / dark-possible -> keep true), 5 Boss (Bow + BK)
+        if (idx === 3) return hasBK;
+        if (idx === 5) return Boolean(hasBK && (it.bow || 0) >= 2);
+        return true;
+      default:
+        return true;
+    }
+  }
+
+  function computeLiveSramDungeonReachable(dun, sram) {
+    if (!sram || !dun) return -1;
+    var fl = window.flags || {};
+    if (fl.doorshuffle && fl.doorshuffle !== "N") return -1;
+    if (["SW", "DP", "ToH", "TT", "SP", "EP"].indexOf(dun.id) === -1) return -1;
+    var reachable = 0;
+    for (var i = 0; i < dun.chests.length; i++) {
+      if (isDunChestOpened(dun, i, sram)) continue;
+      if (isDunChestReachableLive(dun, i, sram)) reachable++;
+    }
+    return reachable;
+  }
+
   // ---------- Dungeon Color Classification (Green / Orange / Yellow / Red / Done) ----------
   function classifyDungeonColor(dIdx) {
     var it = window.items || {};
@@ -231,6 +309,16 @@
     var rem = typeof it["chest" + dIdx] === "number" ? it["chest" + dIdx] : 0;
     var beaten = dg ? Boolean(dg.is_beaten) : false;
     if (rem === 0 && (dIdx >= 10 || beaten)) return "done";
+
+    // Live SRAM override: if SRAM proves 0 remaining chests in this dungeon are reachable
+    // (e.g. Skull Woods with all 5 front chests opened, no Big Key, no Fire Rod), mark locked/red!
+    var sram = getSram();
+    var dunMeta = getDungeonByDunkaIdx(dIdx);
+    if (sram && dunMeta) {
+      var liveReach = computeLiveSramDungeonReachable(dunMeta, sram);
+      if (liveReach === 0) return "red";
+    }
+
     var chestAvail = dg && typeof dg.can_get_chest === "function" ? dg.can_get_chest() : "unavailable";
     var bossAvail = dg && typeof dg.is_beatable === "function" ? dg.is_beatable() : "available";
 
@@ -254,6 +342,69 @@
       if (!el) continue;
       var col = classifyDungeonColor(d);
       el.classList.toggle("alttpr-emo-partial", col === "orange");
+      el.classList.toggle("alttpr-emo-locked", col === "red");
+    }
+  }
+
+  function applyBombNeedHighlights() {
+    var noBombs = getActualBombCount() === 0;
+    var it = window.items || {};
+    if (Array.isArray(window.chests)) {
+      for (var i = 0; i < window.chests.length; i++) {
+        var el = document.getElementById("locationMap" + i);
+        var c = window.chests[i];
+        if (!el || !c) continue;
+        if (!noBombs || c.is_opened) {
+          el.classList.remove("alttpr-need-bombs");
+          continue;
+        }
+        var availWith = typeof c.is_available === "function" ? c.is_available() : "unavailable";
+        if (availWith === "unavailable" || availWith === "information" || availWith === "opened") {
+          el.classList.remove("alttpr-need-bombs");
+          continue;
+        }
+        var needsBombs = false;
+        // 1. Check Dunka's own logic with items.bomb temporarily false
+        var prevBomb = it.bomb;
+        it.bomb = false;
+        try {
+          var availWithout = typeof c.is_available === "function" ? c.is_available() : availWith;
+          if (availWithout === "unavailable" || (availWith === "available" && availWithout === "partialavailable")) {
+            needsBombs = true;
+          }
+        } catch (e) {}
+        it.bomb = prevBomb;
+
+        // 2. Also check Dunka's {bomb} tag in caption (Open/Standard assumes bombs in logic)
+        if (!needsBombs && c.caption && c.caption.indexOf("{bomb}") !== -1) {
+          var bootsBypass = c.caption.indexOf("{bomb}/{boots}") !== -1 && Boolean(it.boots);
+          if (!bootsBypass) needsBombs = true;
+        }
+        el.classList.toggle("alttpr-need-bombs", needsBombs);
+      }
+    }
+    if (Array.isArray(window.dungeons)) {
+      for (var d = 0; d < window.dungeons.length; d++) {
+        var del = document.getElementById("dungeon" + d);
+        var dg = window.dungeons[d];
+        if (!del || !dg) continue;
+        if (!noBombs || del.classList.contains("opened") || del.classList.contains("alttpr-emo-locked")) {
+          del.classList.remove("alttpr-need-bombs");
+          continue;
+        }
+        var dWith = typeof dg.can_get_chest === "function" ? dg.can_get_chest() : "unavailable";
+        var dNeeds = false;
+        if (dWith !== "unavailable") {
+          var prevB = it.bomb;
+          it.bomb = false;
+          try {
+            var dWithout = typeof dg.can_get_chest === "function" ? dg.can_get_chest() : dWith;
+            if (dWithout === "unavailable") dNeeds = true;
+          } catch (e) {}
+          it.bomb = prevB;
+        }
+        del.classList.toggle("alttpr-need-bombs", dNeeds);
+      }
     }
   }
 
@@ -339,6 +490,7 @@
       '    <span class="emo-leg-item"><span class="emo-dot blue"></span>' + (STR.legendBlue || "Peek only") + '</span>' +
       '    <span class="emo-leg-item"><span class="emo-dot yellow"></span>' + (STR.legendYellow || "Out of logic") + '</span>' +
       '    <span class="emo-leg-item"><span class="emo-dot orange"></span>' + (STR.legendOrange || "Partial dungeon") + '</span>' +
+      '    <span class="emo-leg-item"><span class="emo-dot purple"></span>' + (STR.legendNoBombs || "Need bombs (0)") + '</span>' +
       '  </div>' +
       '  <div class="emo-sni-live" id="emo-sni-live"></div>' +
       '</div>';
@@ -415,7 +567,22 @@
     grid.appendChild(makeItemCell(boomImg, boomVal > 0, "Boomerang", function () { tog("boomerang"); }));
 
     grid.appendChild(makeItemCell("images/items/hookshot.png", Boolean(it.hookshot), "Hookshot", function () { tog("hookshot"); }));
-    grid.appendChild(makeItemCell("images/items/bomb.png", Boolean(it.bomb), "Bombs", function () { tog("bomb"); }));
+    var bombCount = getActualBombCount();
+    grid.appendChild(
+      makeItemCell(
+        "images/items/bomb.png",
+        bombCount > 0,
+        "Bombs (" + bombCount + ") — always accessible in logic",
+        function () {
+          manualHasBombs = !manualHasBombs;
+          if (typeof window.__alttprBombCount === "number") {
+            window.__alttprBombCount = bombCount > 0 ? 0 : 10;
+          }
+          ensureLogicBombsEnabled();
+        },
+        String(bombCount)
+      )
+    );
 
     // Split Mushroom / Powder
     var mp = document.createElement("div");
@@ -583,9 +750,16 @@
     return box;
   }
 
-  function makeSmallKeyBox(keyProp) {
+  function makeSmallKeyBox(keyProp, dunId) {
     var it = window.items || {};
+    var sram = getSram();
     var val = typeof it[keyProp] === "number" ? it[keyProp] : 0;
+    if (sram && dunId) {
+      var dm = getDungeonById(dunId);
+      if (dm && typeof sram[dm.smallkey] === "number") {
+        val = sram[dm.smallkey];
+      }
+    }
     var box = document.createElement("div");
     box.className = "emo-key-box" + (val === 0 ? " zero" : "");
     box.title = "Small Keys (click +1 / right-click -1)";
@@ -639,7 +813,7 @@
         row.appendChild(cfg.hasPrize ? makePrizeBtn(cfg.dIdx) : document.createElement("div"));
         row.appendChild(cfg.hasBoss ? makeBossBtn(cfg.dIdx) : document.createElement("div"));
         row.appendChild(makeChestBox(cfg.dIdx));
-        row.appendChild(makeSmallKeyBox(cfg.keyProp));
+        row.appendChild(makeSmallKeyBox(cfg.keyProp, cfg.id));
         row.appendChild(makeBigKeyBtn(cfg.bkProp));
 
         el.appendChild(row);
@@ -690,7 +864,7 @@
         col.appendChild(pb);
 
         col.appendChild(makeChestBox(cfg.dIdx));
-        col.appendChild(makeSmallKeyBox(cfg.keyProp));
+        col.appendChild(makeSmallKeyBox(cfg.keyProp, cfg.id));
         col.appendChild(makeBigKeyBtn(cfg.bkProp));
 
         strip.appendChild(col);
@@ -903,11 +1077,12 @@
             (function (cIdx) {
               var ch = dun.chests[cIdx];
               var opened = isDunChestOpened(dun, cIdx, sram);
+              var locked = !opened && !isDunChestReachableLive(dun, cIdx, sram);
               var pin = document.createElement("button");
               pin.type = "button";
-              pin.className = "alttpr-room-pin " + (ch.tag || "chest") + (opened ? " opened" : "");
-              pin.title = ch.name;
-              pin.textContent = opened ? "✓" : (ch.tag === "boss" ? "👑" : (ch.tag === "big" ? "🔑" : (ch.tag === "special" ? "🔥" : "📦")));
+              pin.className = "alttpr-room-pin " + (ch.tag || "chest") + (opened ? " opened" : (locked ? " locked" : ""));
+              pin.title = ch.name + (locked ? " (Locked)" : "");
+              pin.textContent = opened ? "✓" : (locked ? "🔒" : (ch.tag === "boss" ? "👑" : (ch.tag === "big" ? "🔑" : (ch.tag === "special" ? "🔥" : "📦"))));
               pin.addEventListener("click", function (ev) {
                 ev.stopPropagation();
                 var k = dunChestKey(dun.id, cIdx);
@@ -1429,8 +1604,10 @@
   }
 
   function renderAll() {
+    ensureLogicBombsEnabled();
     applyBodyModes();
     applyEmoMapDungeonColors();
+    applyBombNeedHighlights();
     syncTaggedMapIcons();
     if (emoMode) {
       renderItemsGrid();

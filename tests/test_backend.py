@@ -161,6 +161,7 @@ def test_patched_autot_js_uses_window_hostname():
         assert "window.location.host" in js
         assert 'host="ws://localhost:"' not in js
         assert "__alttprLiveSram" in js
+        assert "__alttprBombCount" in js
         assert "0x040C" in js
         assert "0x00A0" in js
         assert "__alttprCurrentRoom" in js
@@ -245,11 +246,15 @@ def test_fastapi_endpoints(tmp_path: Path):
     r_emo_css = client.get("/tracker/alttpr-emo.css")
     assert r_emo_css.status_code == 200
     assert "alttpr-map-tag-wrap" in r_emo_css.text
+    assert "alttpr-need-bombs" in r_emo_css.text
+    assert "alttpr-emo-locked" in r_emo_css.text
     assert "eg1.png" in r_emo_css.text
 
     r_emo_js = client.get("/tracker/alttpr-emo.js")
     assert r_emo_js.status_code == 200
     assert "images/items/flute.png" in r_emo_js.text
+    assert "computeLiveSramDungeonReachable" in r_emo_js.text
+    assert "applyBombNeedHighlights" in r_emo_js.text
     assert "/api/tracker/state" in r_emo_js.text
 
     # Persistent tracker state API (save -> reload -> delete)
