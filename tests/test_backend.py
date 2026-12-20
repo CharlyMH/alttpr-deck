@@ -162,6 +162,8 @@ def test_patched_autot_js_uses_window_hostname():
         assert 'host="ws://localhost:"' not in js
         assert "__alttprLiveSram" in js
         assert "0x040C" in js
+        assert "0x00A0" in js
+        assert "__alttprCurrentRoom" in js
         assert "__alttprOnSramUpdate" in js
 
 
@@ -233,11 +235,35 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert "alttpr-awake-btn" in r_tracker_html.text
     assert "alttpr-tag-mode-btn" in r_tracker_html.text
     assert "alttpr-tag-modal" in r_tracker_html.text
-    assert "alttpr-map-tag-wrap" in r_tracker_html.text
-    assert "images/items/flute.png" in r_tracker_html.text
+    assert "alttpr-boss-modal" in r_tracker_html.text
     assert "alttpr-dun-btn" in r_tracker_html.text
     assert "alttpr-dun-panel" in r_tracker_html.text
+    assert "alttpr-emo.css" in r_tracker_html.text
+    assert "alttpr-emo.js" in r_tracker_html.text
     assert "Eastern Palace" in r_tracker_html.text
+
+    r_emo_css = client.get("/tracker/alttpr-emo.css")
+    assert r_emo_css.status_code == 200
+    assert "alttpr-map-tag-wrap" in r_emo_css.text
+    assert "eg1.png" in r_emo_css.text
+
+    r_emo_js = client.get("/tracker/alttpr-emo.js")
+    assert r_emo_js.status_code == 200
+    assert "images/items/flute.png" in r_emo_js.text
+    assert "/api/tracker/state" in r_emo_js.text
+
+    # Persistent tracker state API (save -> reload -> delete)
+    assert client.get("/api/tracker/state?key=test_seed").json()["state"] is None
+    sample_state = {"chestTags": {"38": "Cane of Byrna"}, "enemizer": [0, 8, 10], "chestOpened": [1, 2]}
+    r_save = client.put("/api/tracker/state?key=test_seed", json={"state": sample_state})
+    assert r_save.status_code == 200 and r_save.json()["ok"] is True
+    r_load = client.get("/api/tracker/state?key=test_seed")
+    assert r_load.status_code == 200
+    assert r_load.json()["state"]["chestTags"]["38"] == "Cane of Byrna"
+    assert r_load.json()["state"]["enemizer"] == [0, 8, 10]
+    r_del = client.delete("/api/tracker/state?key=test_seed")
+    assert r_del.status_code == 200 and r_del.json()["removed"] is True
+    assert client.get("/api/tracker/state?key=test_seed").json()["state"] is None
 
     r_mp4 = client.get("/keepawake.mp4")
     assert r_mp4.status_code == 200
@@ -691,12 +717,16 @@ def test_dungeon_interior_catalog_integrity():
         assert d["name_en"] and d["name_es"]
         assert d["ramBytes"] and all(isinstance(b, int) for b in d["ramBytes"])
         assert isinstance(d["smallkey"], int) and 0x4E0 <= d["smallkey"] <= 0x4ED
+        assert d["floors"], f"Missing visual floorplan rooms in {d['id']}"
+        floor_sts = {r["st"] for fl in d["floors"] for r in fl["rooms"]}
+        assert all(0 <= st <= 0xFF for st in floor_sts)
         for item_key in ("map", "compass", "bigkey"):
             off, mask = d[item_key]
             assert 0x364 <= off <= 0x369 and 1 <= mask <= 0xFF
         for ch in d["chests"]:
             pair = (ch["off"], ch["mask"])
             assert 0 <= ch["off"] < 0x500
+            assert (ch["off"] >> 1) in floor_sts, f"Chest room missing from floorplan in {d['id']}: {ch['name']}"
             assert ch["mask"] in (0x04, 0x08, 0x10, 0x20, 0x40, 0x80)
             assert ch["name"]
             assert pair not in seen_pairs, f"Duplicate SRAM flag {pair} in {d['id']}"

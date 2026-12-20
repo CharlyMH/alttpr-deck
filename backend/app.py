@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -616,6 +617,15 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             map_layout=layout,
             sprite=active_sprite,
         )
+        seed_key = (
+            (active_seed or {}).get("hash")
+            or (active_seed or {}).get("id")
+            or (active_seed or {}).get("filename")
+            or ""
+        )
+        if seed_key:
+            safe_key = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(seed_key))[:64]
+            query = f"{query}&seed={safe_key}"
         return RedirectResponse(url=f"/tracker/tracker.html?{query}", status_code=302)
 
     @app.get("/pc")
@@ -727,8 +737,95 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         return Response(content=render_qr_svg(target), media_type="image/svg+xml")
 
     # ------------------------------------------------------------------
+    # Persistent Tracker State (survives reloads, restarts, & syncs PC <-> Mobile)
+    # ------------------------------------------------------------------
+
+    tracker_states_path = paths.data_dir / "tracker_states.json"
+
+    def _load_tracker_states() -> dict[str, Any]:
+        if not tracker_states_path.exists():
+            return {}
+        try:
+            raw = json.loads(tracker_states_path.read_text(encoding="utf-8"))
+            return raw if isinstance(raw, dict) else {}
+        except Exception:
+            return {}
+
+    def _save_tracker_states(store: dict[str, Any]) -> None:
+        paths.ensure_dirs()
+        # Keep the 30 most recently updated seeds
+        if len(store) > 30:
+            ordered = sorted(
+                store.items(),
+                key=lambda kv: float((kv[1] or {}).get("updated_at", 0)),
+                reverse=True,
+            )[:30]
+            store = dict(ordered)
+        tmp = tracker_states_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(tracker_states_path)
+
+    def _norm_state_key(key: str) -> str:
+        cleaned = re.sub(r"[^a-zA-Z0-9_.-]+", "_", (key or "").strip())[:64]
+        return cleaned or "default"
+
+    @app.get("/api/tracker/state")
+    async def get_tracker_state(key: str = "default") -> dict[str, Any]:
+        norm = _norm_state_key(key)
+        store = _load_tracker_states()
+        entry = store.get(norm)
+        if not isinstance(entry, dict):
+            return {"key": norm, "state": None, "updated_at": 0}
+        return {
+            "key": norm,
+            "state": entry.get("state"),
+            "updated_at": entry.get("updated_at", 0),
+        }
+
+    @app.put("/api/tracker/state")
+    async def put_tracker_state(payload: dict[str, Any], key: str = "default") -> dict[str, Any]:
+        norm = _norm_state_key(key)
+        store = _load_tracker_states()
+        now = time.time()
+        state_obj = payload.get("state") if "state" in payload else payload
+        store[norm] = {"state": state_obj, "updated_at": now}
+        _save_tracker_states(store)
+        return {"ok": True, "key": norm, "updated_at": now}
+
+    @app.delete("/api/tracker/state")
+    async def delete_tracker_state(key: str = "default") -> dict[str, Any]:
+        norm = _norm_state_key(key)
+        store = _load_tracker_states()
+        removed = norm in store
+        store.pop(norm, None)
+        _save_tracker_states(store)
+        return {"ok": True, "key": norm, "removed": removed}
+
+    # ------------------------------------------------------------------
     # Self-hosted ALTTPR Community Tracker (Dunka) with LAN WS patching
     # ------------------------------------------------------------------
+
+    @app.get("/tracker/alttpr-emo.css")
+    async def tracker_emo_css() -> PlainTextResponse:
+        css_path = paths.frontend_dir / "tracker_emo.css"
+        if not css_path.exists():
+            raise HTTPException(status_code=404, detail="tracker_emo.css missing")
+        return PlainTextResponse(
+            content=css_path.read_text(encoding="utf-8"),
+            media_type="text/css",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/tracker/alttpr-emo.js")
+    async def tracker_emo_js() -> PlainTextResponse:
+        js_path = paths.frontend_dir / "tracker_emo.js"
+        if not js_path.exists():
+            raise HTTPException(status_code=404, detail="tracker_emo.js missing")
+        return PlainTextResponse(
+            content=js_path.read_text(encoding="utf-8"),
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
 
     @app.get("/tracker/js/autot.js")
     async def tracker_patched_autot() -> PlainTextResponse:

@@ -1,9 +1,10 @@
-"""Verified SNES SRAM room-flag catalog for all 13 ALTTP dungeons.
+"""Verified SNES SRAM room-flag catalog & visual floorplans for all 13 ALTTP dungeons.
 
 Every (offset, mask) pair is cross-verified against both Dunka Community Tracker's
 `autot.js` (`dungeonitemlocations`) and `ALttPDoorRandomizer`'s `location_table_uw`.
 WRAM `$7E040C` holds the active dungeon map index (`0x00`/`0x02` = HC/Sewers,
-`0x04` = EP, ..., `0x1A` = GT, `0xFF` = Overworld).
+`0x04` = EP, ..., `0x1A` = GT, `0xFF` = Overworld), and `$7E00A0` (16-bit LE) holds
+the active underworld supertile room ID matching `eg1.png` (`col = st % 16`, `row = st // 16`).
 """
 
 from __future__ import annotations
@@ -21,6 +22,21 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0x20],
         "bigkey": [0x367, 0x20],
         "smallkey": 0x4E2,
+        "floors": [
+            {
+                "name": "1F–2F",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0xA8, "gx": 0, "gy": 0, "label": "Compass"},
+                    {"st": 0xA9, "gx": 1, "gy": 0, "label": "Big Chest"},
+                    {"st": 0xAA, "gx": 2, "gy": 0, "label": "Map"},
+                    {"st": 0xB8, "gx": 0, "gy": 1, "label": "Big Key"},
+                    {"st": 0xB9, "gx": 1, "gy": 1, "label": "Cannonball"},
+                    {"st": 0xC8, "gx": 0, "gy": 2, "label": "Boss"},
+                    {"st": 0xC9, "gx": 1, "gy": 2, "label": "Entrance", "role": "entry"},
+                ],
+            }
+        ],
         "chests": [
             {"off": 0x172, "mask": 0x10, "name": "Cannonball Chest", "tag": "chest"},
             {"off": 0x154, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
@@ -40,6 +56,28 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0x10],
         "bigkey": [0x367, 0x10],
         "smallkey": 0x4E3,
+        "floors": [
+            {
+                "name": "1F",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x73, "gx": 0, "gy": 0, "label": "Torch / Big"},
+                    {"st": 0x74, "gx": 1, "gy": 0, "label": "Map"},
+                    {"st": 0x75, "gx": 2, "gy": 0, "label": "Big Key"},
+                    {"st": 0x84, "gx": 1, "gy": 1, "label": "Entrance", "role": "entry"},
+                    {"st": 0x85, "gx": 2, "gy": 1, "label": "Compass"},
+                ],
+            },
+            {
+                "name": "Back",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x63, "gx": 0, "gy": 0, "label": "Back Entry", "role": "entry"},
+                    {"st": 0x43, "gx": 1, "gy": 0, "label": "Tiles"},
+                    {"st": 0x33, "gx": 2, "gy": 0, "label": "Boss"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x0E8, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
             {"off": 0x0E7, "mask": 0x04, "name": "Torch (Boots)", "tag": "special"},
@@ -59,6 +97,18 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x364, 0x20],
         "bigkey": [0x366, 0x20],
         "smallkey": 0x4EA,
+        "floors": [
+            {
+                "name": "B1–6F",
+                "cols": 2,
+                "rooms": [
+                    {"st": 0x07, "gx": 0, "gy": 0, "label": "6F Boss"},
+                    {"st": 0x27, "gx": 1, "gy": 0, "label": "4F Big/Comp"},
+                    {"st": 0x77, "gx": 0, "gy": 1, "label": "1F Entry/Map"},
+                    {"st": 0x87, "gx": 1, "gy": 1, "label": "B1 Cage/BK"},
+                ],
+            }
+        ],
         "chests": [
             {"off": 0x10F, "mask": 0x04, "name": "Basement Cage", "tag": "special"},
             {"off": 0x0EE, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
@@ -78,6 +128,30 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0x02],
         "bigkey": [0x367, 0x02],
         "smallkey": 0x4E6,
+        "floors": [
+            {
+                "name": "1F",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x19, "gx": 0, "gy": 0, "label": "Dark Maze"},
+                    {"st": 0x1A, "gx": 1, "gy": 0, "label": "Big/Comp"},
+                    {"st": 0x2A, "gx": 1, "gy": 1, "label": "Arena"},
+                    {"st": 0x2B, "gx": 2, "gy": 1, "label": "Map"},
+                    {"st": 0x3A, "gx": 1, "gy": 2, "label": "Big Key"},
+                    {"st": 0x4A, "gx": 2, "gy": 2, "label": "Entrance", "role": "entry"},
+                ],
+            },
+            {
+                "name": "B1",
+                "cols": 2,
+                "rooms": [
+                    {"st": 0x09, "gx": 0, "gy": 0, "label": "Shooter"},
+                    {"st": 0x0A, "gx": 1, "gy": 0, "label": "Stalfos"},
+                    {"st": 0x5A, "gx": 0, "gy": 1, "label": "Boss"},
+                    {"st": 0x6A, "gx": 1, "gy": 1, "label": "Dark Bsmt"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x012, "mask": 0x10, "name": "Shooter Room", "tag": "chest"},
             {"off": 0x056, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
@@ -105,6 +179,29 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0x04],
         "bigkey": [0x367, 0x04],
         "smallkey": 0x4E5,
+        "floors": [
+            {
+                "name": "Main",
+                "cols": 4,
+                "rooms": [
+                    {"st": 0x34, "gx": 0, "gy": 0, "label": "West"},
+                    {"st": 0x35, "gx": 1, "gy": 0, "label": "Big Key"},
+                    {"st": 0x36, "gx": 2, "gy": 0, "label": "Big Chest"},
+                    {"st": 0x37, "gx": 3, "gy": 0, "label": "Map"},
+                    {"st": 0x46, "gx": 2, "gy": 1, "label": "Compass"},
+                    {"st": 0x28, "gx": 3, "gy": 1, "label": "Entrance"},
+                ],
+            },
+            {
+                "name": "Deep",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x76, "gx": 0, "gy": 0, "label": "Flooded"},
+                    {"st": 0x66, "gx": 1, "gy": 0, "label": "Waterfall"},
+                    {"st": 0x06, "gx": 2, "gy": 0, "label": "Boss"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x050, "mask": 0x10, "name": "Entrance", "tag": "chest"},
             {"off": 0x06E, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
@@ -128,6 +225,20 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x364, 0x80],
         "bigkey": [0x366, 0x80],
         "smallkey": 0x4E8,
+        "floors": [
+            {
+                "name": "All",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x29, "gx": 2, "gy": 0, "label": "Boss"},
+                    {"st": 0x57, "gx": 0, "gy": 1, "label": "BK / Pot"},
+                    {"st": 0x58, "gx": 1, "gy": 1, "label": "Map / Big"},
+                    {"st": 0x59, "gx": 2, "gy": 1, "label": "Bridge"},
+                    {"st": 0x67, "gx": 0, "gy": 2, "label": "Compass"},
+                    {"st": 0x68, "gx": 1, "gy": 2, "label": "Pinball"},
+                ],
+            }
+        ],
         "chests": [
             {"off": 0x0CE, "mask": 0x10, "name": "Compass Chest", "tag": "chest"},
             {"off": 0x0D0, "mask": 0x10, "name": "Pinball Room", "tag": "chest"},
@@ -149,6 +260,28 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x364, 0x10],
         "bigkey": [0x366, 0x10],
         "smallkey": 0x4EB,
+        "floors": [
+            {
+                "name": "1F",
+                "cols": 2,
+                "rooms": [
+                    {"st": 0xCB, "gx": 0, "gy": 0, "label": "Ambush"},
+                    {"st": 0xCC, "gx": 1, "gy": 0, "label": "Hall", "role": "entry"},
+                    {"st": 0xDB, "gx": 0, "gy": 1, "label": "Entry/Map/BK"},
+                    {"st": 0xDC, "gx": 1, "gy": 1, "label": "Compass"},
+                ],
+            },
+            {
+                "name": "B1 & Attic",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x44, "gx": 0, "gy": 0, "label": "Big Chest"},
+                    {"st": 0x45, "gx": 1, "gy": 0, "label": "Blind's Cell"},
+                    {"st": 0x65, "gx": 2, "gy": 0, "label": "Attic"},
+                    {"st": 0xAC, "gx": 1, "gy": 1, "label": "Boss"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x1B6, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
             {"off": 0x1B6, "mask": 0x20, "name": "Big Key Chest", "tag": "chest"},
@@ -170,6 +303,29 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x364, 0x40],
         "bigkey": [0x366, 0x40],
         "smallkey": 0x4E9,
+        "floors": [
+            {
+                "name": "B1–B3",
+                "cols": 2,
+                "rooms": [
+                    {"st": 0x0E, "gx": 0, "gy": 0, "label": "Entrance", "role": "entry"},
+                    {"st": 0x1F, "gx": 1, "gy": 0, "label": "Big Key"},
+                    {"st": 0x2E, "gx": 0, "gy": 1, "label": "Compass"},
+                    {"st": 0x3F, "gx": 1, "gy": 1, "label": "Map"},
+                    {"st": 0x5F, "gx": 1, "gy": 2, "label": "Spike Room"},
+                ],
+            },
+            {
+                "name": "B4–B7",
+                "cols": 2,
+                "rooms": [
+                    {"st": 0x7E, "gx": 0, "gy": 0, "label": "Freezor"},
+                    {"st": 0x9E, "gx": 1, "gy": 0, "label": "Big Chest"},
+                    {"st": 0xAE, "gx": 0, "gy": 1, "label": "Iced T"},
+                    {"st": 0xDE, "gx": 1, "gy": 1, "label": "Boss"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x05C, "mask": 0x10, "name": "Compass Chest", "tag": "chest"},
             {"off": 0x07E, "mask": 0x10, "name": "Map Chest", "tag": "chest"},
@@ -191,6 +347,22 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0x01],
         "bigkey": [0x367, 0x01],
         "smallkey": 0x4E7,
+        "floors": [
+            {
+                "name": "B1–B2",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x90, "gx": 0, "gy": 0, "label": "Boss"},
+                    {"st": 0xA2, "gx": 1, "gy": 0, "label": "Bridge"},
+                    {"st": 0xB3, "gx": 2, "gy": 0, "label": "Spike"},
+                    {"st": 0xC1, "gx": 0, "gy": 1, "label": "Compass"},
+                    {"st": 0xC2, "gx": 1, "gy": 1, "label": "Main Lobby"},
+                    {"st": 0xC3, "gx": 2, "gy": 1, "label": "Map / Big"},
+                    {"st": 0xD1, "gx": 0, "gy": 2, "label": "Big Key"},
+                    {"st": 0x98, "gx": 1, "gy": 2, "label": "Entrance", "role": "entry"},
+                ],
+            }
+        ],
         "chests": [
             {"off": 0x144, "mask": 0x10, "name": "Bridge Chest", "tag": "chest"},
             {"off": 0x166, "mask": 0x10, "name": "Spike Chest", "tag": "chest"},
@@ -212,6 +384,28 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x364, 0x08],
         "bigkey": [0x366, 0x08],
         "smallkey": 0x4EC,
+        "floors": [
+            {
+                "name": "1F–B1",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0xB6, "gx": 0, "gy": 0, "label": "Chomps"},
+                    {"st": 0xB7, "gx": 1, "gy": 0, "label": "Roller"},
+                    {"st": 0xD6, "gx": 2, "gy": 0, "label": "Entry/Comp"},
+                    {"st": 0x24, "gx": 0, "gy": 1, "label": "Big Chest"},
+                    {"st": 0x14, "gx": 1, "gy": 1, "label": "Big Key"},
+                    {"st": 0x04, "gx": 2, "gy": 1, "label": "Crystaroller"},
+                ],
+            },
+            {
+                "name": "B2–B3",
+                "cols": 2,
+                "rooms": [
+                    {"st": 0xD5, "gx": 0, "gy": 0, "label": "Eye Bridge"},
+                    {"st": 0xA4, "gx": 1, "gy": 0, "label": "Boss"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x1AC, "mask": 0x10, "name": "Compass Chest", "tag": "chest"},
             {"off": 0x16E, "mask": 0x10, "name": "Roller Room - Left", "tag": "chest"},
@@ -237,6 +431,31 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x364, 0x04],
         "bigkey": [0x366, 0x04],
         "smallkey": 0x4ED,
+        "floors": [
+            {
+                "name": "B1–1F",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x7B, "gx": 0, "gy": 0, "label": "DM's (4)"},
+                    {"st": 0x7C, "gx": 1, "gy": 0, "label": "Rando (4)"},
+                    {"st": 0x7D, "gx": 2, "gy": 0, "label": "Firesnake"},
+                    {"st": 0x8B, "gx": 0, "gy": 1, "label": "Map"},
+                    {"st": 0x8C, "gx": 1, "gy": 1, "label": "Hope/Bob (5)"},
+                    {"st": 0x8D, "gx": 2, "gy": 1, "label": "Tile Room"},
+                    {"st": 0x0C, "gx": 1, "gy": 2, "label": "Entrance", "role": "entry"},
+                    {"st": 0x9D, "gx": 2, "gy": 2, "label": "Compass (4)"},
+                ],
+            },
+            {
+                "name": "Upper",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x1C, "gx": 0, "gy": 0, "label": "Big Key (3)"},
+                    {"st": 0x3D, "gx": 1, "gy": 0, "label": "Helma/Pre-M"},
+                    {"st": 0x4D, "gx": 2, "gy": 0, "label": "Validation"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x119, "mask": 0x04, "name": "Bob's Torch", "tag": "special"},
             {"off": 0x0F6, "mask": 0x10, "name": "DM's Room - Top Left", "tag": "chest"},
@@ -277,6 +496,27 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0xC0],
         "bigkey": [0x367, 0xC0],
         "smallkey": 0x4E1,
+        "floors": [
+            {
+                "name": "Castle",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x80, "gx": 0, "gy": 0, "label": "Zelda Cell"},
+                    {"st": 0x71, "gx": 1, "gy": 0, "label": "Boomerang"},
+                    {"st": 0x72, "gx": 2, "gy": 0, "label": "Map"},
+                    {"st": 0x61, "gx": 1, "gy": 1, "label": "Entrance", "role": "entry"},
+                ],
+            },
+            {
+                "name": "Sewers",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0x32, "gx": 0, "gy": 0, "label": "Dark Cross"},
+                    {"st": 0x11, "gx": 1, "gy": 0, "label": "Secret (3)"},
+                    {"st": 0x12, "gx": 2, "gy": 0, "label": "Sanctuary"},
+                ],
+            },
+        ],
         "chests": [
             {"off": 0x0E4, "mask": 0x10, "name": "Hyrule Castle - Map Chest", "tag": "chest"},
             {"off": 0x0E2, "mask": 0x10, "name": "Hyrule Castle - Boomerang Chest", "tag": "chest"},
@@ -298,6 +538,17 @@ DUNGEON_INTERIOR_DATA: list[dict[str, Any]] = [
         "compass": [0x365, 0x08],
         "bigkey": [0x367, 0x08],
         "smallkey": 0x4E4,
+        "floors": [
+            {
+                "name": "Tower",
+                "cols": 3,
+                "rooms": [
+                    {"st": 0xE0, "gx": 0, "gy": 0, "label": "Foyer"},
+                    {"st": 0xD0, "gx": 1, "gy": 0, "label": "Dark Maze"},
+                    {"st": 0x20, "gx": 2, "gy": 0, "label": "Agahnim", "role": "entry"},
+                ],
+            }
+        ],
         "chests": [
             {"off": 0x1C0, "mask": 0x10, "name": "Room 03 (Foyer)", "tag": "chest"},
             {"off": 0x1A0, "mask": 0x10, "name": "Dark Maze", "tag": "chest"},
