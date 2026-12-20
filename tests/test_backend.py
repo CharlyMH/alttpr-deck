@@ -248,6 +248,7 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert "alttpr-map-tag-wrap" in r_emo_css.text
     assert "alttpr-need-bombs" in r_emo_css.text
     assert "alttpr-emo-locked" in r_emo_css.text
+    assert "alttpr-boss-unk-ring" in r_emo_css.text
     assert "eg1.png" in r_emo_css.text
 
     r_emo_js = client.get("/tracker/alttpr-emo.js")

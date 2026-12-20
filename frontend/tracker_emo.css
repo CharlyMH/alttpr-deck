@@ -396,6 +396,9 @@ body.alttpr-emo-mode #alttpr-emo-hud {
   image-rendering: pixelated;
   opacity: 0.65;
 }
+.emo-chest-box.boss-unk-ring {
+  box-shadow: 0 0 0 2px #ffe01b, 0 0 6px rgba(255, 224, 27, 0.7);
+}
 .emo-chest-num {
   font-size: 13px;
   font-weight: 900;
@@ -622,6 +625,11 @@ body.alttpr-emo-mode #alttpr-emo-hud {
 .emo-dot.yellow { background: #ffe01b; }
 .emo-dot.orange { background: #ff8c00; }
 .emo-dot.purple { background: #c855ff; }
+.emo-dot.boss-unk {
+  background: #00e600;
+  border: 2px solid #ffe01b;
+  box-shadow: 0 0 0 1px #000;
+}
 .emo-sni-live {
   font-weight: 700;
   color: #88d8b0;
@@ -738,6 +746,11 @@ body.alttpr-emo-mode #map .darkpossible {
 body.alttpr-emo-mode #map .partialavailable,
 body.alttpr-emo-mode #map .alttpr-emo-partial {
   background-color: #ff8c00 !important;
+}
+body.alttpr-emo-mode #map .alttpr-boss-unk-ring {
+  background-color: #00e600 !important;
+  border: 3px solid #ffe01b !important;
+  box-shadow: 0 0 0 1.5px #000000, 0 0 6px rgba(255, 224, 27, 0.75) !important;
 }
 body.alttpr-emo-mode #map .alttpr-need-bombs {
   background-color: #c855ff !important;

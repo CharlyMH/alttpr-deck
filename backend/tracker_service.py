@@ -372,6 +372,7 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
         "legendYellow": tr(eff_lang, "tracker_legend_yellow"),
         "legendOrange": tr(eff_lang, "tracker_legend_orange"),
         "legendNoBombs": tr(eff_lang, "tracker_legend_nobombs"),
+        "legendBossUnk": tr(eff_lang, "tracker_legend_boss_unk"),
     }
 
     dungeons_payload = [

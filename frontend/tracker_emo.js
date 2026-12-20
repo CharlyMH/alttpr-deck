@@ -302,13 +302,14 @@
     return reachable;
   }
 
-  // ---------- Dungeon Color Classification (Green / Orange / Yellow / Red / Done) ----------
-  function classifyDungeonColor(dIdx) {
+  // ---------- Dungeon Color Classification (Green / Green+YellowRing / Orange / Yellow / Red / Done) ----------
+  function classifyDungeonStatus(dIdx) {
     var it = window.items || {};
+    var fl = window.flags || {};
     var dg = Array.isArray(window.dungeons) ? window.dungeons[dIdx] : null;
     var rem = typeof it["chest" + dIdx] === "number" ? it["chest" + dIdx] : 0;
     var beaten = dg ? Boolean(dg.is_beaten) : false;
-    if (rem === 0 && (dIdx >= 10 || beaten)) return "done";
+    if (rem === 0 && (dIdx >= 10 || beaten)) return { color: "done", bossUnknownRing: false };
 
     // Live SRAM override: if SRAM proves 0 remaining chests in this dungeon are reachable
     // (e.g. Skull Woods with all 5 front chests opened, no Big Key, no Fire Rod), mark locked/red!
@@ -316,23 +317,47 @@
     var dunMeta = getDungeonByDunkaIdx(dIdx);
     if (sram && dunMeta) {
       var liveReach = computeLiveSramDungeonReachable(dunMeta, sram);
-      if (liveReach === 0) return "red";
+      if (liveReach === 0) return { color: "red", bossUnknownRing: false };
     }
 
     var chestAvail = dg && typeof dg.can_get_chest === "function" ? dg.can_get_chest() : "unavailable";
     var bossAvail = dg && typeof dg.is_beatable === "function" ? dg.is_beatable() : "available";
 
+    // Boss Shuffle with unidentified boss:
+    // If the player has ALL traversal requirements to reach the boss (ignoring boss shuffle uncertainty),
+    // show GREEN center with a YELLOW outer ring until the boss is identified in the Boss Picker.
+    var isBossShuffle = fl.bossshuffle && fl.bossshuffle !== "N";
+    var curBoss = Array.isArray(window.enemizer) ? (window.enemizer[dIdx] || 0) : 0;
+    if (isBossShuffle && dIdx < 10 && !beaten && curBoss === 0 && bossAvail === "possible" && dg) {
+      var prevShuffle = fl.bossshuffle;
+      var travBoss = "unavailable";
+      var travChest = "unavailable";
+      fl.bossshuffle = "N";
+      try {
+        travBoss = typeof dg.is_beatable === "function" ? dg.is_beatable() : "unavailable";
+        travChest = typeof dg.can_get_chest === "function" ? dg.can_get_chest() : "unavailable";
+      } catch (e) {}
+      fl.bossshuffle = prevShuffle;
+      if (travBoss === "available" && (travChest === "available" || rem === 0)) {
+        return { color: "green", bossUnknownRing: true };
+      }
+    }
+
     if (chestAvail === "available") {
       if (dIdx < 10 && !beaten && bossAvail !== "available") {
-        return "orange"; // Can enter/get chests, cannot complete dungeon yet
+        return { color: "orange", bossUnknownRing: false }; // Can enter/get chests, cannot complete dungeon yet
       }
-      return "green";
+      return { color: "green", bossUnknownRing: false };
     }
     if (chestAvail === "possible" || chestAvail === "darkavailable" || chestAvail === "darkpossible") {
-      return "yellow";
+      return { color: "yellow", bossUnknownRing: false };
     }
-    if (chestAvail === "partialavailable") return "orange";
-    return "red";
+    if (chestAvail === "partialavailable") return { color: "orange", bossUnknownRing: false };
+    return { color: "red", bossUnknownRing: false };
+  }
+
+  function classifyDungeonColor(dIdx) {
+    return classifyDungeonStatus(dIdx).color;
   }
 
   function applyEmoMapDungeonColors() {
@@ -340,9 +365,10 @@
     for (var d = 0; d < window.dungeons.length; d++) {
       var el = document.getElementById("dungeon" + d);
       if (!el) continue;
-      var col = classifyDungeonColor(d);
-      el.classList.toggle("alttpr-emo-partial", col === "orange");
-      el.classList.toggle("alttpr-emo-locked", col === "red");
+      var st = classifyDungeonStatus(d);
+      el.classList.toggle("alttpr-emo-partial", st.color === "orange");
+      el.classList.toggle("alttpr-emo-locked", st.color === "red");
+      el.classList.toggle("alttpr-boss-unk-ring", Boolean(st.bossUnknownRing));
     }
   }
 
@@ -491,6 +517,7 @@
       '    <span class="emo-leg-item"><span class="emo-dot yellow"></span>' + (STR.legendYellow || "Out of logic") + '</span>' +
       '    <span class="emo-leg-item"><span class="emo-dot orange"></span>' + (STR.legendOrange || "Partial dungeon") + '</span>' +
       '    <span class="emo-leg-item"><span class="emo-dot purple"></span>' + (STR.legendNoBombs || "Need bombs (0)") + '</span>' +
+      '    <span class="emo-leg-item"><span class="emo-dot boss-unk"></span>' + (STR.legendBossUnk || "Unknown boss") + '</span>' +
       '  </div>' +
       '  <div class="emo-sni-live" id="emo-sni-live"></div>' +
       '</div>';
@@ -729,12 +756,12 @@
   function makeChestBox(dIdx) {
     var it = window.items || {};
     var rem = typeof it["chest" + dIdx] === "number" ? it["chest" + dIdx] : 0;
-    var col = classifyDungeonColor(dIdx);
+    var st = classifyDungeonStatus(dIdx);
     var box = document.createElement("div");
-    box.className = "emo-chest-box " + (rem === 0 ? "open" : "closed");
+    box.className = "emo-chest-box " + (rem === 0 ? "open" : "closed") + (st.bossUnknownRing ? " boss-unk-ring" : "");
     box.title = "Chests remaining (click -1 / right-click +1)";
     if (rem > 0) {
-      box.innerHTML = '<span class="emo-chest-num c-' + col + '">' + rem + '</span>';
+      box.innerHTML = '<span class="emo-chest-num c-' + st.color + '">' + rem + '</span>';
     }
     box.addEventListener("click", function () {
       if (typeof window.toggle === "function") window.toggle("chest" + dIdx);
