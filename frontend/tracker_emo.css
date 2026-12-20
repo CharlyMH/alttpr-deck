@@ -1150,6 +1150,29 @@ body.alttpr-emo-mode #map .opened {
   justify-content: space-between;
   padding: 3px;
   box-sizing: border-box;
+  cursor: zoom-in;
+  transition: transform 0.1s, border-color 0.12s;
+}
+.alttpr-dmap-room:hover {
+  border-color: #f0c44d;
+  transform: scale(1.02);
+}
+.alttpr-dmap-room.is-dark-room {
+  border-color: #8f6bff;
+  box-shadow: inset 0 0 0 1px rgba(143, 107, 255, 0.45);
+}
+.alttpr-room-dark-pill {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 4;
+  background: rgba(20, 14, 42, 0.88);
+  border: 1px solid #9f80ff;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 3px;
+  pointer-events: none;
 }
 .alttpr-dmap-room.all-done {
   border-color: rgba(46, 204, 143, 0.45);
@@ -1287,6 +1310,63 @@ body.alttpr-emo-mode #map .opened {
   font-size: 10.5px;
   color: #7f97ad;
   text-align: center;
+}
+
+/* ---------- High-Resolution Room Zoom Modal ---------- */
+#alttpr-room-zoom-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  background: rgba(0, 0, 0, 0.84);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+#alttpr-room-zoom-backdrop.open {
+  display: flex;
+}
+#alttpr-room-zoom-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: #111822;
+  border: 1px solid #456585;
+  border-radius: 14px;
+  padding: 12px;
+  color: #eef4fa;
+  font-family: system-ui, -apple-system, sans-serif;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.82);
+  box-sizing: border-box;
+}
+.alttpr-room-zoom-stage {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto 10px auto;
+  border-radius: 8px;
+  border: 2px solid #3c5975;
+  background-color: #07090d;
+  background-image: url(images/dungeons/eg1.png);
+  background-size: 1606.25% 1606.25%;
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+.alttpr-room-zoom-stage.is-dark-room {
+  border-color: #9f80ff;
+  box-shadow: 0 0 16px rgba(143, 107, 255, 0.35);
+}
+.alttpr-room-zoom-stage.link-here {
+  border-color: #22ff88;
+  box-shadow: 0 0 18px rgba(34, 255, 136, 0.55);
+}
+.alttpr-room-zoom-chests {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
 /* ---------- Mobile Responsive Tweaks ---------- */

@@ -134,6 +134,8 @@
   var manualDunChecks = {};
   var activeTagTarget = null;
   var activeBossDungeonIdx = -1;
+  var zoomDunId = null;
+  var zoomRoomIdx = -1;
   var stateLoaded = false;
   var lastSavedSig = "";
   var saveTimer = null;
@@ -147,6 +149,7 @@
   var dunBackdrop, dunCloseBtn, dunHeadingEl, dunTabsEl, dunFollowBtn, dunViewBtn, dunFilterBtn, dunStatsEl, dunBodyEl;
   var tagBackdrop, tagTitleEl, tagSpotsEl, tagGridEl, tagClearBtn, tagCloseBtn;
   var bossBackdrop, bossTitleEl, bossGridEl, bossDefeatBtn, bossCloseBtn;
+  var zoomBackdrop, zoomTitleEl, zoomStageEl, zoomChestsEl, zoomPrevBtn, zoomNextBtn, zoomCloseBtn, zoomDoneBtn;
 
   function safeFn(name) {
     return typeof window[name] === "function" ? window[name] : null;
@@ -1086,10 +1089,24 @@
           var isHere = liveDungeonId === dun.id && currentRoomId === rm.st;
 
           var tile = document.createElement("div");
-          tile.className = "alttpr-dmap-room" + (allDone ? " all-done" : "") + (isHere ? " link-here" : "");
+          tile.className = "alttpr-dmap-room"
+            + (allDone ? " all-done" : "")
+            + (rm.dark ? " is-dark-room" : "")
+            + (isHere ? " link-here" : "");
           tile.style.gridColumn = String((rm.gx || 0) + 1);
           tile.style.gridRow = String((rm.gy || 0) + 1);
           tile.style.backgroundPosition = bx.toFixed(4) + "% " + by.toFixed(4) + "%";
+          tile.title = (rm.label || ("0x" + rm.st.toString(16).toUpperCase())) + (rm.dark ? " · " + (STR.roomDark || "Dark room") : "");
+          tile.addEventListener("click", function () {
+            openRoomZoom(dun.id, rm.st);
+          });
+
+          if (rm.dark) {
+            var dp = document.createElement("span");
+            dp.className = "alttpr-room-dark-pill";
+            dp.textContent = "🌑";
+            tile.appendChild(dp);
+          }
 
           if (isHere) {
             var lp = document.createElement("span");
@@ -1221,6 +1238,102 @@
 
     dunBodyEl.innerHTML = "";
     dunBodyEl.appendChild(dunViewMode === "map" ? renderDungeonMap(dun, sram) : renderDungeonList(dun, sram));
+    if (zoomDunId && zoomBackdrop && zoomBackdrop.classList.contains("open")) {
+      renderRoomZoom();
+    }
+  }
+
+  // ---------- High-Resolution Room Zoom Modal ----------
+  function getAllRoomsFlat(dun) {
+    var out = [];
+    var floors = (dun && dun.floors) || [];
+    for (var f = 0; f < floors.length; f++) {
+      var rms = floors[f].rooms || [];
+      for (var r = 0; r < rms.length; r++) {
+        out.push({ room: rms[r], floorName: floors[f].name });
+      }
+    }
+    return out;
+  }
+
+  function openRoomZoom(dunId, supertile) {
+    var dun = getDungeonById(dunId);
+    var flat = getAllRoomsFlat(dun);
+    var idx = 0;
+    for (var i = 0; i < flat.length; i++) {
+      if (flat[i].room.st === supertile) { idx = i; break; }
+    }
+    zoomDunId = dun.id;
+    zoomRoomIdx = idx;
+    renderRoomZoom();
+    if (zoomBackdrop) zoomBackdrop.classList.add("open");
+  }
+
+  function closeRoomZoom() {
+    if (zoomBackdrop) zoomBackdrop.classList.remove("open");
+    zoomDunId = null;
+    zoomRoomIdx = -1;
+  }
+
+  function stepRoomZoom(delta) {
+    if (!zoomDunId) return;
+    var dun = getDungeonById(zoomDunId);
+    var flat = getAllRoomsFlat(dun);
+    if (!flat.length) return;
+    zoomRoomIdx = (zoomRoomIdx + delta + flat.length) % flat.length;
+    renderRoomZoom();
+  }
+
+  function renderRoomZoom() {
+    if (!zoomDunId || !zoomStageEl) return;
+    var dun = getDungeonById(zoomDunId);
+    var flat = getAllRoomsFlat(dun);
+    if (!flat.length) return;
+    if (zoomRoomIdx < 0 || zoomRoomIdx >= flat.length) zoomRoomIdx = 0;
+
+    var entry = flat[zoomRoomIdx];
+    var rm = entry.room;
+    var sram = getSram();
+    var isHere = liveDungeonId === dun.id && currentRoomId === rm.st;
+    var hex = "0x" + rm.st.toString(16).toUpperCase().padStart(2, "0");
+
+    zoomTitleEl.textContent =
+      dun.id + " · " + (rm.label || hex) + " (" + entry.floorName + ")"
+      + (rm.dark ? " · " + (STR.roomDark || "🌑 Dark") : "")
+      + (isHere ? " · 🧝 " + (STR.dunHere || "HERE") : "");
+
+    var col = rm.st % 16;
+    var row = Math.floor(rm.st / 16);
+    var bx = ((col * 128.5 + 0.5) / 1928) * 100;
+    var by = ((row * 128.5 + 0.5) / 1928) * 100;
+    zoomStageEl.className = "alttpr-room-zoom-stage"
+      + (rm.dark ? " is-dark-room" : "")
+      + (isHere ? " link-here" : "");
+    zoomStageEl.style.backgroundPosition = bx.toFixed(4) + "% " + by.toFixed(4) + "%";
+    zoomStageEl.innerHTML = isHere ? '<span class="alttpr-room-link-pill">🧝 ' + (STR.dunHere || "HERE") + '</span>' : "";
+
+    zoomChestsEl.innerHTML = "";
+    for (var i = 0; i < dun.chests.length; i++) {
+      if ((dun.chests[i].off >> 1) !== rm.st) continue;
+      (function (cIdx) {
+        var ch = dun.chests[cIdx];
+        var opened = isDunChestOpened(dun, cIdx, sram);
+        var locked = !opened && !isDunChestReachableLive(dun, cIdx, sram);
+        var icon = opened ? "✓" : (locked ? "🔒" : (ch.tag === "boss" ? "👑" : (ch.tag === "big" ? "🔑" : (ch.tag === "special" ? "🔥" : "📦"))));
+        var rowEl = document.createElement("div");
+        rowEl.className = "alttpr-dun-row" + (opened ? " opened" : "");
+        rowEl.innerHTML =
+          '<span class="alttpr-dun-row-left"><span>' + icon + '</span><span>' + ch.name + '</span></span>' +
+          '<span class="alttpr-dun-check">' + (opened ? "✓" : "○") + '</span>';
+        rowEl.addEventListener("click", function () {
+          var k = dunChestKey(dun.id, cIdx);
+          manualDunChecks[k] = !isDunChestOpened(dun, cIdx, getSram());
+          scheduleSave();
+          renderAll();
+        });
+        zoomChestsEl.appendChild(rowEl);
+      })(i);
+    }
   }
 
   // ---------- Map Item Tag Icons (e.g. Blue Cane on Lumberjack) + Touch Picker ----------
@@ -1847,6 +1960,15 @@
     bossDefeatBtn = document.getElementById("alttpr-boss-defeat");
     bossCloseBtn = document.getElementById("alttpr-boss-close");
 
+    zoomBackdrop = document.getElementById("alttpr-room-zoom-backdrop");
+    zoomTitleEl = document.getElementById("alttpr-room-zoom-title");
+    zoomStageEl = document.getElementById("alttpr-room-zoom-stage");
+    zoomChestsEl = document.getElementById("alttpr-room-zoom-chests");
+    zoomPrevBtn = document.getElementById("alttpr-room-zoom-prev");
+    zoomNextBtn = document.getElementById("alttpr-room-zoom-next");
+    zoomCloseBtn = document.getElementById("alttpr-room-zoom-close");
+    zoomDoneBtn = document.getElementById("alttpr-room-zoom-done");
+
     buildHudSkeleton();
     initKeepAwake();
     bindGlobalEvents();
@@ -1954,6 +2076,22 @@
         if (ev.target === bossBackdrop) closeBossModal();
       });
     }
+
+    if (zoomCloseBtn) zoomCloseBtn.addEventListener("click", closeRoomZoom);
+    if (zoomDoneBtn) zoomDoneBtn.addEventListener("click", closeRoomZoom);
+    if (zoomPrevBtn) zoomPrevBtn.addEventListener("click", function () { stepRoomZoom(-1); });
+    if (zoomNextBtn) zoomNextBtn.addEventListener("click", function () { stepRoomZoom(1); });
+    if (zoomBackdrop) {
+      zoomBackdrop.addEventListener("click", function (ev) {
+        if (ev.target === zoomBackdrop) closeRoomZoom();
+      });
+    }
+    document.addEventListener("keydown", function (ev) {
+      if (!zoomBackdrop || !zoomBackdrop.classList.contains("open")) return;
+      if (ev.key === "Escape") closeRoomZoom();
+      else if (ev.key === "ArrowLeft") stepRoomZoom(-1);
+      else if (ev.key === "ArrowRight") stepRoomZoom(1);
+    });
 
     installHooks();
     applyBodyModes();

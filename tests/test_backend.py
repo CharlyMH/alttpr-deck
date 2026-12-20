@@ -237,6 +237,7 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert "alttpr-tag-mode-btn" in r_tracker_html.text
     assert "alttpr-tag-modal" in r_tracker_html.text
     assert "alttpr-boss-modal" in r_tracker_html.text
+    assert "alttpr-room-zoom-backdrop" in r_tracker_html.text
     assert "alttpr-dun-btn" in r_tracker_html.text
     assert "alttpr-dun-panel" in r_tracker_html.text
     assert "alttpr-emo.css" in r_tracker_html.text
@@ -739,6 +740,11 @@ def test_dungeon_interior_catalog_integrity():
             seen_pairs.add(pair)
             total_chests += 1
     assert total_chests == 123
+
+    # Verify all ALTTP dungeon dark rooms are included in the visual floorplans
+    dark_sts = {r["st"] for d in DUNGEON_INTERIOR_DATA for fl in d["floors"] for r in fl["rooms"] if r.get("dark")}
+    for expected_dark in (0xBA, 0x99, 0x19, 0x6A, 0x0B, 0x92, 0x93, 0xB5, 0x32, 0x41, 0x42, 0x22, 0x21, 0xD0, 0xC0):
+        assert expected_dark in dark_sts, f"Missing dark room 0x{expected_dark:02X}"
 
     autot_path = AppPaths().tracker_dir / "js" / "autot.js"
     if autot_path.exists():

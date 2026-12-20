@@ -373,6 +373,8 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
         "legendOrange": tr(eff_lang, "tracker_legend_orange"),
         "legendNoBombs": tr(eff_lang, "tracker_legend_nobombs"),
         "legendBossUnk": tr(eff_lang, "tracker_legend_boss_unk"),
+        "roomDark": tr(eff_lang, "tracker_room_dark"),
+        "roomZoomHint": tr(eff_lang, "tracker_room_zoom_hint"),
     }
 
     dungeons_payload = [
@@ -419,7 +421,22 @@ def get_patched_tracker_html(paths: AppPaths, lang: str = "en") -> str:
     </div>
     <div class="alttpr-dun-stats" id="alttpr-dun-stats"></div>
     <div class="alttpr-dun-body" id="alttpr-dun-body"></div>
-    <div class="alttpr-dun-note">{strings['dunManualHint']}</div>
+    <div class="alttpr-dun-note">{strings['roomZoomHint']}</div>
+  </div>
+</div>
+<div id="alttpr-room-zoom-backdrop" role="dialog" aria-modal="true">
+  <div id="alttpr-room-zoom-modal">
+    <div class="alttpr-dun-top">
+      <div class="alttpr-dun-heading" id="alttpr-room-zoom-title">🗺 Room</div>
+      <button type="button" class="alttpr-dun-close-x" id="alttpr-room-zoom-close">✕</button>
+    </div>
+    <div class="alttpr-room-zoom-stage" id="alttpr-room-zoom-stage"></div>
+    <div class="alttpr-room-zoom-chests" id="alttpr-room-zoom-chests"></div>
+    <div class="alttpr-tag-foot">
+      <button type="button" class="alttpr-foot-btn" id="alttpr-room-zoom-prev">◀</button>
+      <button type="button" class="alttpr-foot-btn" id="alttpr-room-zoom-next">▶</button>
+      <button type="button" class="alttpr-foot-btn" id="alttpr-room-zoom-done">✕ {strings['pickerClose']}</button>
+    </div>
   </div>
 </div>
 <div id="alttpr-tag-backdrop" role="dialog" aria-modal="true">

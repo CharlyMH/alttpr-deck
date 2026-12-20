@@ -90,6 +90,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "tracker_legend_orange": "Partial dungeon",
         "tracker_legend_nobombs": "Need bombs (0)",
         "tracker_legend_boss_unk": "Unknown boss",
+        "tracker_room_dark": "🌑 Dark room",
+        "tracker_room_zoom_hint": "Tap any room to zoom in high-res · Tap chest pins to toggle",
         # Safe updater component names
         "upd_name_online": "alttpr.com Schema & Sprites",
         "upd_name_offline": "Offline Engine (ALttPDoorRandomizer)",
@@ -233,6 +235,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "tracker_legend_orange": "Mazmorra incompleta",
         "tracker_legend_nobombs": "Sin bombas (0)",
         "tracker_legend_boss_unk": "Boss desconocido",
+        "tracker_room_dark": "🌑 Sala oscura",
+        "tracker_room_zoom_hint": "Toca una sala para ampliarla en alta resolución · Toca los pines para marcar",
         # Safe updater component names
         "upd_name_online": "Esquema y Sprites de alttpr.com",
         "upd_name_offline": "Motor Offline (ALttPDoorRandomizer)",
