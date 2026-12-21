@@ -113,6 +113,25 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     ra_launcher = RetroArchLauncher(paths)
     updater_service = SafeUpdaterService(paths, online_client, sni_service)
     active_seed_state: dict[str, Any] = {"seed": None}
+    last_active_seed_path = paths.data_dir / "last_active_seed.json"
+
+    def _set_active_seed(seed_dict: dict[str, Any] | None) -> None:
+        active_seed_state["seed"] = seed_dict
+        if seed_dict and seed_dict.get("id"):
+            try:
+                paths.ensure_dirs()
+                last_active_seed_path.write_text(
+                    json.dumps({"id": seed_dict.get("id"), "hash": seed_dict.get("hash", "")}),
+                    encoding="utf-8",
+                )
+            except Exception:
+                pass
+
+    def _active_seed_key() -> str:
+        active = active_seed_state.get("seed") or {}
+        raw = active.get("hash") or active.get("id") or active.get("filename") or ""
+        return re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(raw))[:64] if raw else ""
+
     progress_state: dict[str, Any] = {
         "running": False,
         "current": 0,
@@ -124,8 +143,19 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI):
         settings = load_app_settings(paths)
         history = load_history(paths)
-        if history:
-            active_seed_state["seed"] = history[0].model_dump()
+        chosen = None
+        if last_active_seed_path.exists():
+            try:
+                saved = json.loads(last_active_seed_path.read_text(encoding="utf-8"))
+                saved_id = saved.get("id", "")
+                if saved_id:
+                    chosen = next((r for r in history if r.id == saved_id), None)
+            except Exception:
+                pass
+        if chosen is None and history:
+            chosen = history[0]
+        if chosen is not None:
+            active_seed_state["seed"] = chosen.model_dump()
         if settings.auto_start_sni:
             sni_service.start(settings)
         try:
@@ -419,7 +449,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             progress_state.update({"running": False, "current": 0, "total": 0, "message": ""})
 
         primary = generated_records[0]
-        active_seed_state["seed"] = primary.model_dump()
+        _set_active_seed(primary.model_dump())
 
         launch_info = None
         if req.launch_after:
@@ -469,7 +499,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
         record = SeedRecord.model_validate(result)
         add_history_record(paths, record)
-        active_seed_state["seed"] = record.model_dump()
+        _set_active_seed(record.model_dump())
         launch_info = ra_launcher.launch(Path(record.rom_path), settings) if req.launch_after else None
         return {"seed": record.model_dump(), "launch": launch_info}
 
@@ -498,7 +528,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
         record = SeedRecord.model_validate(result)
         add_history_record(paths, record)
-        active_seed_state["seed"] = record.model_dump()
+        _set_active_seed(record.model_dump())
         launch_info = ra_launcher.launch(Path(record.rom_path), settings) if req.launch_after else None
         return {"seed": record.model_dump(), "launch": launch_info}
 
@@ -538,7 +568,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             records = load_history(paths)
             match = next((r for r in records if r.id == req.seed_id), None)
             if match:
-                active_seed_state["seed"] = match.model_dump()
+                _set_active_seed(match.model_dump())
         try:
             info = ra_launcher.launch(Path(req.rom_path), settings)
         except Exception as exc:
@@ -774,6 +804,12 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         norm = _norm_state_key(key)
         store = _load_tracker_states()
         entry = store.get(norm)
+        # If opened with generic key 'default' and empty, fall back to active seed's saved state
+        if not isinstance(entry, dict) and norm == "default":
+            active_k = _active_seed_key()
+            if active_k and isinstance(store.get(active_k), dict):
+                entry = store[active_k]
+                norm = active_k
         if not isinstance(entry, dict):
             return {"key": norm, "state": None, "updated_at": 0}
         return {

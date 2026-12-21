@@ -119,6 +119,8 @@
       return "default";
     }
   })();
+  var activeStateKey = seedKey;
+  var romIdBound = "";
 
   var emoMode = true;
   var hideRed = true;
@@ -1675,7 +1677,7 @@
     };
   }
 
-  function applyState(st) {
+  function applyState(st, mergeOnlyManual) {
     if (!st || typeof st !== "object") return;
     if (st.prefs) {
       if (typeof st.prefs.emoMode === "boolean") emoMode = st.prefs.emoMode;
@@ -1684,9 +1686,13 @@
       if (typeof st.prefs.autoFollow === "boolean") autoFollow = st.prefs.autoFollow;
     }
     if (st.manualDunChecks && typeof st.manualDunChecks === "object") {
-      manualDunChecks = st.manualDunChecks;
+      var mk = Object.keys(st.manualDunChecks);
+      for (var mi = 0; mi < mk.length; mi++) {
+        manualDunChecks[mk[mi]] = st.manualDunChecks[mk[mi]];
+      }
     }
-    if (st.items && window.items) {
+    // Only restore raw items if live SNI SRAM hasn't already populated them
+    if (!mergeOnlyManual && !getSram() && st.items && window.items) {
       var keys = Object.keys(st.items);
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i];
@@ -1719,26 +1725,30 @@
     }
     if (Array.isArray(st.prizes) && Array.isArray(window.prizes)) {
       for (var p = 0; p < st.prizes.length; p++) {
-        window.prizes[p] = st.prizes[p];
-        var dp = document.getElementById("dungeonPrize" + p);
-        if (dp) dp.className = "prize-" + st.prizes[p];
+        if (st.prizes[p]) {
+          window.prizes[p] = st.prizes[p];
+          var dp = document.getElementById("dungeonPrize" + p);
+          if (dp) dp.className = "prize-" + st.prizes[p];
+        }
       }
     }
     if (Array.isArray(st.enemizer) && Array.isArray(window.enemizer)) {
       for (var e = 0; e < st.enemizer.length; e++) {
-        window.enemizer[e] = st.enemizer[e];
-        var de = document.getElementById("dungeonEnemy" + e);
-        if (de) de.className = "enemizer-" + st.enemizer[e];
+        if (st.enemizer[e]) {
+          window.enemizer[e] = st.enemizer[e];
+          var de = document.getElementById("dungeonEnemy" + e);
+          if (de) de.className = "enemizer-" + st.enemizer[e];
+        }
       }
     }
     if (Array.isArray(st.medallions) && Array.isArray(window.medallions)) {
       for (var m = 0; m < st.medallions.length; m++) {
-        window.medallions[m] = st.medallions[m];
+        if (st.medallions[m]) window.medallions[m] = st.medallions[m];
       }
     }
     if (window.flags) {
-      if (st.opentowercount !== undefined) window.flags.opentowercount = st.opentowercount;
-      if (st.ganonvulncount !== undefined) window.flags.ganonvulncount = st.ganonvulncount;
+      if (st.opentowercount !== undefined && st.opentowercount !== "") window.flags.opentowercount = st.opentowercount;
+      if (st.ganonvulncount !== undefined && st.ganonvulncount !== "") window.flags.ganonvulncount = st.ganonvulncount;
     }
     applyBodyModes();
     refreshDunkaLogic();
@@ -1750,54 +1760,113 @@
     if (!savePill) return;
     savePill.classList.toggle("saving", Boolean(saving));
     savePill.textContent = saving ? (STR.saving || "💾 Saving...") : (STR.saved || "💾 Saved");
+    savePill.title = "Slot: " + activeStateKey;
   }
 
-  function performSave() {
-    if (!stateLoaded) return;
-    var snap = captureState();
-    var serialized = JSON.stringify(snap);
-    if (serialized === lastSavedSig) return;
-    lastSavedSig = serialized;
-    setSaveBadge(true);
-    try {
-      window.localStorage.setItem("alttpr_deck_state_" + seedKey, serialized);
-    } catch (e) {}
-    fetch("/api/tracker/state?key=" + encodeURIComponent(seedKey), {
+  function putStateToServer(key, snap, keepalive) {
+    return fetch("/api/tracker/state?key=" + encodeURIComponent(key), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ state: snap }),
-    })
+      keepalive: Boolean(keepalive),
+    });
+  }
+
+  function performSave(forceKeepalive) {
+    if (!stateLoaded) return;
+    var snap = captureState();
+    var serialized = JSON.stringify(snap);
+    if (!forceKeepalive && serialized === lastSavedSig) return;
+    lastSavedSig = serialized;
+    setSaveBadge(true);
+    try {
+      window.localStorage.setItem("alttpr_deck_state_" + activeStateKey, serialized);
+      if (seedKey !== activeStateKey) {
+        window.localStorage.setItem("alttpr_deck_state_" + seedKey, serialized);
+      }
+    } catch (e) {}
+    var reqs = [putStateToServer(activeStateKey, snap, forceKeepalive)];
+    if (seedKey !== activeStateKey) {
+      reqs.push(putStateToServer(seedKey, snap, forceKeepalive));
+    }
+    Promise.all(reqs)
       .then(function () { setSaveBadge(false); })
       .catch(function () { setSaveBadge(false); });
   }
 
   function scheduleSave() {
     if (!stateLoaded) return;
+    try {
+      var snap = captureState();
+      var serialized = JSON.stringify(snap);
+      window.localStorage.setItem("alttpr_deck_state_" + activeStateKey, serialized);
+      if (seedKey !== activeStateKey) {
+        window.localStorage.setItem("alttpr_deck_state_" + seedKey, serialized);
+      }
+    } catch (e) {}
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(performSave, 450);
+    saveTimer = setTimeout(function () { performSave(false); }, 350);
+  }
+
+  function bindRomStateKey(romKey) {
+    if (!romKey || romKey === romIdBound) return;
+    romIdBound = romKey;
+    activeStateKey = romKey;
+    setSaveBadge(false);
+    var localRomRaw = null;
+    try {
+      localRomRaw = window.localStorage.getItem("alttpr_deck_state_" + romKey);
+    } catch (e) {}
+
+    fetch("/api/tracker/state?key=" + encodeURIComponent(romKey))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.state) {
+          applyState(data.state, true);
+          lastSavedSig = JSON.stringify(captureState());
+        } else if (localRomRaw) {
+          try {
+            applyState(JSON.parse(localRomRaw), true);
+            lastSavedSig = JSON.stringify(captureState());
+          } catch (e) {}
+        } else {
+          // First time seeing this ROM key: persist current state under romKey immediately
+          lastSavedSig = "";
+          performSave(false);
+        }
+        setSaveBadge(false);
+      })
+      .catch(function () {
+        if (localRomRaw) {
+          try { applyState(JSON.parse(localRomRaw), true); } catch (e) {}
+        }
+      });
   }
 
   function restorePersistedState() {
     var localRaw = null;
     try {
-      localRaw = window.localStorage.getItem("alttpr_deck_state_" + seedKey);
+      localRaw = window.localStorage.getItem("alttpr_deck_state_" + activeStateKey);
     } catch (e) {}
 
-    fetch("/api/tracker/state?key=" + encodeURIComponent(seedKey))
+    fetch("/api/tracker/state?key=" + encodeURIComponent(activeStateKey))
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (data && data.state) {
-          applyState(data.state);
+          applyState(data.state, false);
         } else if (localRaw) {
-          try { applyState(JSON.parse(localRaw)); } catch (e) {}
+          try { applyState(JSON.parse(localRaw), false); } catch (e) {}
         }
         stateLoaded = true;
         lastSavedSig = JSON.stringify(captureState());
         setSaveBadge(false);
+        if (window.__alttprRomId) {
+          bindRomStateKey(window.__alttprRomId);
+        }
       })
       .catch(function () {
         if (localRaw) {
-          try { applyState(JSON.parse(localRaw)); } catch (e) {}
+          try { applyState(JSON.parse(localRaw), false); } catch (e) {}
         }
         stateLoaded = true;
         lastSavedSig = JSON.stringify(captureState());
@@ -1809,10 +1878,14 @@
     if (!window.confirm(STR.resetConfirm || "Reset all tracker progress for this seed?")) return;
     stateLoaded = false;
     try {
+      window.localStorage.removeItem("alttpr_deck_state_" + activeStateKey);
       window.localStorage.removeItem("alttpr_deck_state_" + seedKey);
     } catch (e) {}
-    fetch("/api/tracker/state?key=" + encodeURIComponent(seedKey), { method: "DELETE" })
-      .finally(function () { window.location.reload(); });
+    var dels = [fetch("/api/tracker/state?key=" + encodeURIComponent(activeStateKey), { method: "DELETE" })];
+    if (seedKey !== activeStateKey) {
+      dels.push(fetch("/api/tracker/state?key=" + encodeURIComponent(seedKey), { method: "DELETE" }));
+    }
+    Promise.all(dels).finally(function () { window.location.reload(); });
   }
 
   // ---------- Mode Helpers & Global Render ----------
@@ -1961,6 +2034,24 @@
   }
 
   function bindGlobalEvents() {
+    window.__alttprOnRomId = function (romKey) {
+      if (stateLoaded) {
+        bindRomStateKey(romKey);
+      }
+    };
+
+    window.addEventListener("pagehide", function () {
+      if (stateLoaded) performSave(true);
+    });
+    window.addEventListener("beforeunload", function () {
+      if (stateLoaded) performSave(true);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden" && stateLoaded) {
+        performSave(true);
+      }
+    });
+
     // Live SNI callback from patched autot.js
     window.__alttprOnSramUpdate = function (sramData, dungeonByte, roomWord) {
       var detected = findDungeonByByte(dungeonByte);

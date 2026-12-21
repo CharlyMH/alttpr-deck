@@ -162,6 +162,8 @@ def test_patched_autot_js_uses_window_hostname():
         assert 'host="ws://localhost:"' not in js
         assert "__alttprLiveSram" in js
         assert "__alttprBombCount" in js
+        assert "0x007FC0" in js
+        assert "__alttprRomId" in js
         assert "0x040C" in js
         assert "0x00A0" in js
         assert "__alttprCurrentRoom" in js
@@ -257,6 +259,7 @@ def test_fastapi_endpoints(tmp_path: Path):
     assert "images/items/flute.png" in r_emo_js.text
     assert "computeLiveSramDungeonReachable" in r_emo_js.text
     assert "applyBombNeedHighlights" in r_emo_js.text
+    assert "bindRomStateKey" in r_emo_js.text
     assert "/api/tracker/state" in r_emo_js.text
 
     # Persistent tracker state API (save -> reload -> delete)
