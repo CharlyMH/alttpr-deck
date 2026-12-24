@@ -244,13 +244,27 @@ def get_patched_autot_js(paths: AppPaths) -> str:
     # 2. Auto-retry cleanly every 3s if SNI has no emulator yet or connection drops
     patched = patched.replace(
         'autotrackSetStatus("Disconnected: " + event.reason);',
-        'window.__alttprRomIdLoaded = false; autotrackSetStatus("Waiting for Steam Deck / RetroArch..."); '
+        'autotrackSetStatus("Waiting for Steam Deck / RetroArch..."); '
         'if (autotrackReconnectTimer === null) { autotrackReconnectTimer = setTimeout(function() { autotrackReconnectTimer = null; autotrackConnect(autotrackHost); }, 3000); }',
     )
     patched = patched.replace(
         'autotrackSetStatus("No device found");',
-        'window.__alttprRomIdLoaded = false; autotrackSetStatus("Connected to Deck - waiting for RetroArch..."); '
+        'autotrackSetStatus("Connected to Deck - waiting for RetroArch..."); '
         'if (autotrackReconnectTimer === null) { autotrackReconnectTimer = setTimeout(function() { autotrackReconnectTimer = null; autotrackConnect(autotrackHost); }, 3000); }',
+    )
+
+    # 2a. Also track while paused on item subscreen (0x0E) & report live gamemode when waiting
+    patched = patched.replace(
+        "if (![0x07, 0x09, 0x0b].includes(gamemode)) {\n"
+        "            autotrackStartTimer();\n"
+        "            return;\n"
+        "        }",
+        "window.__alttprGameMode = gamemode;\n"
+        "        if (![0x07, 0x09, 0x0b, 0x0e].includes(gamemode)) {\n"
+        '            autotrackSetStatus("Connected (" + autotrackDeviceName + ") · mode 0x" + (gamemode === undefined ? "??" : gamemode.toString(16).padStart(2, "0")));\n'
+        "            autotrackStartTimer();\n"
+        "            return;\n"
+        "        }",
     )
 
     # 2b. Track actual bomb count from SRAM 0x343 without turning items.bomb off in Dunka logic
@@ -268,47 +282,31 @@ def get_patched_autot_js(paths: AppPaths) -> str:
         "\t\t\t\thandleNextRomRequest();"
     )
     new_track_tail = (
-        "                autotrackDoTracking(data);\n"
+        "                try {\n"
+        "                    autotrackDoTracking(data);\n"
+        "                } catch (trackErr) {\n"
+        '                    autotrackSetStatus("Track err: " + (trackErr && trackErr.message ? trackErr.message : trackErr));\n'
+        "                }\n"
         "                autotrackPrevData = data;\n"
         "                window.__alttprLiveSram = data;\n"
-        "                var finishCycle = function () {\n"
-        "                    if (!window.__alttprRomIdLoaded) {\n"
-        "                        window.__alttprRomIdLoaded = true;\n"
-        "                        snesread(0x007FC0, 21, function (evRom) {\n"
-        "                            var rbRom = new Uint8Array(evRom.data);\n"
-        "                            var title = '';\n"
-        "                            for (var ri = 0; ri < rbRom.length; ri++) {\n"
-        "                                var c = rbRom[ri];\n"
-        "                                if (c >= 32 && c <= 126) title += String.fromCharCode(c);\n"
-        "                            }\n"
-        "                            var clean = title.trim().replace(/[^a-zA-Z0-9_.-]+/g, '_').slice(0, 48);\n"
-        "                            if (clean) {\n"
-        "                                window.__alttprRomId = 'rom_' + clean;\n"
-        "                                if (window.__alttprOnRomId) window.__alttprOnRomId(window.__alttprRomId);\n"
-        "                            }\n"
-        "                            requestcounter = 0;\n"
-        "                            handleNextRomRequest();\n"
-        "                        });\n"
-        "                    } else {\n"
-        "                        requestcounter = 0;\n"
-        "                        handleNextRomRequest();\n"
-        "                    }\n"
-        "                };\n"
-        "                if (gamemode === 0x07) {\n"
+        '                autotrackSetStatus("Live · " + autotrackDeviceName + " (0x" + gamemode.toString(16).padStart(2, "0") + ")");\n'
+        "                if (gamemode === 0x07 || gamemode === 0x0e) {\n"
         "                    snesread(WRAM_START + 0x040C, 1, function (event4) {\n"
         "                        window.__alttprDungeonByte = new Uint8Array(event4.data)[0];\n"
         "                        snesread(WRAM_START + 0x00A0, 2, function (event5) {\n"
         "                            var rb = new Uint8Array(event5.data);\n"
         "                            window.__alttprCurrentRoom = rb[0] | (rb[1] << 8);\n"
-        "                            if (window.__alttprOnSramUpdate) window.__alttprOnSramUpdate(data, window.__alttprDungeonByte, window.__alttprCurrentRoom);\n"
-        "                            finishCycle();\n"
+        "                            try { if (window.__alttprOnSramUpdate) window.__alttprOnSramUpdate(data, window.__alttprDungeonByte, window.__alttprCurrentRoom); } catch (e) {}\n"
+        "                            requestcounter = 0;\n"
+        "                            handleNextRomRequest();\n"
         "                        });\n"
         "                    });\n"
         "                } else {\n"
         "                    window.__alttprDungeonByte = 0xFF;\n"
         "                    window.__alttprCurrentRoom = -1;\n"
-        "                    if (window.__alttprOnSramUpdate) window.__alttprOnSramUpdate(data, 0xFF, -1);\n"
-        "                    finishCycle();\n"
+        "                    try { if (window.__alttprOnSramUpdate) window.__alttprOnSramUpdate(data, 0xFF, -1); } catch (e) {}\n"
+        "                    requestcounter = 0;\n"
+        "                    handleNextRomRequest();\n"
         "                }"
     )
     patched = patched.replace(old_track_tail, new_track_tail)

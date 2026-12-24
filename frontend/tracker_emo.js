@@ -1860,8 +1860,19 @@
         stateLoaded = true;
         lastSavedSig = JSON.stringify(captureState());
         setSaveBadge(false);
-        if (window.__alttprRomId) {
-          bindRomStateKey(window.__alttprRomId);
+        // Bind to backend's active seed ID over HTTP (safe, never reads SNES ROM over RetroArch UDP)
+        if (activeStateKey === "default") {
+          fetch("/api/tracker/info")
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (info) {
+              var s = info && info.active_seed;
+              var raw = s && (s.hash || s.id || s.filename);
+              if (raw) {
+                var k = String(raw).replace(/[^a-zA-Z0-9_.-]+/g, "_").slice(0, 64);
+                if (k && k !== "default") bindRomStateKey(k);
+              }
+            })
+            .catch(function () {});
         }
       })
       .catch(function () {

@@ -162,8 +162,8 @@ def test_patched_autot_js_uses_window_hostname():
         assert 'host="ws://localhost:"' not in js
         assert "__alttprLiveSram" in js
         assert "__alttprBombCount" in js
-        assert "0x007FC0" in js
-        assert "__alttprRomId" in js
+        assert "__alttprGameMode" in js
+        assert "0x007FC0" not in js
         assert "0x040C" in js
         assert "0x00A0" in js
         assert "__alttprCurrentRoom" in js
